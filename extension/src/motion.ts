@@ -132,8 +132,9 @@ export class MotionPlayer {
     for (const curve of motion.curves) this.controlled.add(curve.id);
   }
 
+  /** A motion fades out over the last `fadeOut` seconds of its duration, so it ends with it. */
   get finished(): boolean {
-    return !this.loop && this.time >= this.motion.duration + this.fadeOut;
+    return !this.loop && this.time >= this.motion.duration;
   }
 
   /** True when a curve of this motion writes the parameter (so blink must leave it alone). */

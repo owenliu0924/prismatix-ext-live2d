@@ -1,13 +1,17 @@
 import type {ParameterInfo} from "./protocol.ts";
 
 /**
- * The model's parameters and part opacities for one frame. Each frame starts
- * from the defaults and the motion, expression, blink and the script's own
- * overrides write on top, so nothing carries over by accident.
+ * The model's parameters and part opacities for one frame. As in Cubism's
+ * framework, motions blend from the pose they left last frame (`restore`,
+ * then `save` once they are applied), so a motion fades in from where the
+ * model is rather than from its default pose; the expression, blink, breath
+ * and the script's overrides then write on top and never carry over.
  */
 export class ParameterBank {
   readonly values: Float32Array;
   readonly partValues: Float32Array;
+  private readonly savedValues: Float32Array;
+  private readonly savedParts: Float32Array;
   private readonly index = new Map<string, number>();
   private readonly partIndex = new Map<string, number>();
   private readonly info: readonly ParameterInfo[];
@@ -19,11 +23,25 @@ export class ParameterBank {
     info.forEach((parameter, at) => this.index.set(parameter.id, at));
     parts.forEach((part, at) => this.partIndex.set(part, at));
     this.reset();
+    this.savedValues = this.values.slice();
+    this.savedParts = this.partValues.slice();
   }
 
   reset(): void {
     for (let at = 0; at < this.info.length; at += 1) this.values[at] = this.info[at]!.def;
     this.partValues.fill(1);
+  }
+
+  /** Back to the pose the motions left last frame (the defaults before the first). */
+  restore(): void {
+    this.values.set(this.savedValues);
+    this.partValues.set(this.savedParts);
+  }
+
+  /** Keeps the current values as the pose the next frame's motions start from. */
+  save(): void {
+    this.savedValues.set(this.values);
+    this.savedParts.set(this.partValues);
   }
 
   has(id: string): boolean {

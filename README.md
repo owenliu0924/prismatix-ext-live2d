@@ -15,7 +15,7 @@ the main package `owenliu0924-live2d-cubism-<version>.pxext` and the
 lists which platforms it has). Keep them in one folder, then in your project:
 
 ```sh
-prismatix extension add ./owenliu0924-live2d-cubism-0.3.0.pxext --allow-native
+prismatix extension add ./owenliu0924-live2d-cubism-0.3.1.pxext --allow-native
 ```
 
 To build for Android as well, add `--platform win32-x64,android-arm64` (list

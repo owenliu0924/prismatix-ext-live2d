@@ -69,6 +69,14 @@ function meshPrefix(id: string): string {
   return `l2d.${id.replace(/[^A-Za-z0-9._-]/gu, "_")}`;
 }
 
+/** The idle motion to play next of `count`: any at random, but not `previous` again. `random` is in [0, 1). */
+export function nextIdleIndex(count: number, previous: number, random: number): number {
+  if (count <= 1) return 0;
+  if (previous < 0 || previous >= count) return Math.min(count - 1, Math.floor(random * count));
+  const pick = Math.min(count - 2, Math.floor(random * (count - 1)));
+  return pick >= previous ? pick + 1 : pick;
+}
+
 class ModelInstance {
   readonly modelPath: string;
   private readonly host: SceneHost;
@@ -82,6 +90,7 @@ class ModelInstance {
   private motion: MotionPlayer | null = null;
   private motionSerial = -1;
   private idlePlaying = "";
+  private idleIndex = -1;
   private expression: ExpressionPlayer | null = null;
   private expressionName = "";
   private clock = 0;
@@ -138,12 +147,20 @@ class ModelInstance {
     }
     if (this.motion?.finished) this.motion = null;
     if (!this.motion && spec.idle !== "") {
+      // Like Cubism's samples: each idle motion plays once, then another of
+      // the group (never the same one twice in a row), each fading in from
+      // the pose the last one left.
       this.idlePlaying = spec.idle;
-      this.play(spec.idle, 0, true);
+      this.idleIndex = this.nextIdle(spec.idle);
+      this.play(spec.idle, this.idleIndex, false);
     } else if (this.motion && this.idlePlaying !== "" && spec.idle !== this.idlePlaying) {
       this.motion = null;
       this.idlePlaying = "";
     }
+  }
+
+  private nextIdle(group: string): number {
+    return nextIdleIndex(this.model3.motions[group]?.length ?? 0, this.idleIndex, this.host.random());
   }
 
   private chooseExpression(spec: ModelSpec): void {
@@ -168,11 +185,12 @@ class ModelInstance {
     this.clock += deltaSeconds;
     this.chooseMotion(spec);
     this.chooseExpression(spec);
-    this.bank.reset();
+    this.bank.restore();
     if (this.motion) {
       this.motion.advance(deltaSeconds);
       this.motion.apply(this.bank, 1);
     }
+    this.bank.save();
     if (this.expression) {
       this.expression.advance(deltaSeconds);
       this.expression.apply(this.bank, 1);

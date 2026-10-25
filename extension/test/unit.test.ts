@@ -11,6 +11,7 @@ import {
   type DrawableInfo, type ModelDescription, type UpdateFrame,
 } from "../src/protocol.ts";
 import {MAX_RUN_VERTICES, ModelRenderer} from "../src/renderer.ts";
+import {nextIdleIndex} from "../src/scene.ts";
 import {FakeRaw, MAX_UPLOADS_PER_FRAME, screenPosition} from "./support.ts";
 
 /** A deterministic stand-in for ctx.random.next. */
@@ -97,9 +98,7 @@ test("a motion fades in, holds and fades out, and a looping one does not end", (
   assert.equal(weights[0], 0);
   assert.ok(weights[1]! > 0 && weights[1]! < 1);
   assert.ok(Math.abs(weights[2]! - 1) < 1e-6 && Math.abs(weights[3]! - weights[1]!) < 1e-6, `weights ${weights}`);
-  assert.equal(player.finished, false, "2.5 s of a 2 s motion with a 1 s fade-out is still fading");
-  player.advance(1);
-  assert.equal(player.finished, true);
+  assert.equal(player.finished, true, "the fade-out is the motion's last second, so it ends with its duration");
   const looping = new MotionPlayer(motion, true, 0, 0);
   looping.advance(100);
   assert.equal(looping.finished, false);
@@ -411,4 +410,29 @@ test("frame.update's delta is read from the documented object and from the array
   assert.equal(frameDelta({delta: "nonsense"}), 0);
   assert.equal(frameDelta(null), 0);
   assert.equal(frameDelta(["other", "1"]), 0);
+});
+
+test("motions blend from the pose the last frame's motions left; overrides on top do not stick", () => {
+  const bank = new ParameterBank([{id: "ParamArmL", min: 0, max: 10, def: 0}, {id: "ParamEye", min: 0, max: 1, def: 1}], []);
+  bank.restore();
+  bank.set("ParamArmL", 8);
+  bank.save();
+  bank.set("ParamEye", 0);
+  bank.restore();
+  assert.equal(bank.get("ParamArmL"), 8, "a new motion fading in starts from the arm where the last one left it");
+  assert.equal(bank.get("ParamEye"), 1, "blink and other overrides are applied after save, so they never carry over");
+  bank.blendToward("ParamArmL", 0, 0.25);
+  assert.equal(bank.get("ParamArmL"), 6);
+});
+
+test("idle motions take turns at random, never the same one twice in a row", () => {
+  assert.equal(nextIdleIndex(0, -1, 0.7), 0);
+  assert.equal(nextIdleIndex(1, 0, 0.7), 0, "a single idle motion repeats");
+  assert.deepEqual([0, 0.34, 0.67, 0.99].map((random) => nextIdleIndex(3, -1, random)), [0, 1, 2, 2], "the first is any of them");
+  for (const previous of [0, 1, 2])
+    for (const random of [0, 0.3, 0.5, 0.8, 0.999]) {
+      const next = nextIdleIndex(3, previous, random);
+      assert.ok(next !== previous && next >= 0 && next < 3, `${previous} -> ${next}`);
+    }
+  assert.deepEqual([0, 0.6].map((random) => nextIdleIndex(3, 1, random)), [0, 2]);
 });
