@@ -173,8 +173,8 @@ extension and one native pack per platform whose library you built.
    prismatix extension pack live2d-cubism --owner owenliu0924 --signing-key ~/keys/owen-native.pem
    ```
 
-   This writes `dist/extensions/owenliu0924-live2d-cubism-0.2.1.pxext` and
-   `...-0.2.1-native-<platform>.pxext` for each platform. Core is never in a
+   This writes `dist/extensions/owenliu0924-live2d-cubism-0.3.0.pxext` and
+   `...-0.3.0-native-<platform>.pxext` for each platform. Core is never in a
    package: the manifest only names it, per platform, with a hint that says
    where it is in the SDK. `pxext.json` (in `extension/`) holds the package
    metadata, including its license (MIT).

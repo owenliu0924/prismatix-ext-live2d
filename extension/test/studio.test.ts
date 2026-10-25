@@ -7,6 +7,7 @@ import {
   inspectModel, mergeChoices, mocVersion, modelChoices, modelsFor, motionChoices, normalizeModelPath, parameterChoices,
   readMotionMeta, summarizeModel3, type ProjectReader,
 } from "../studio/model.ts";
+import {planModelImport, referencedFiles, safeName, storyId, type PickedFolder} from "../studio/import.ts";
 
 /** An in-memory project for the Studio side: files by project path, folders derived from them. */
 function project(files: Record<string, string | Uint8Array>): ProjectReader & {reads: string[]} {
@@ -295,6 +296,89 @@ test("studio: Core lookup follows pack's order", () => {
   assert.equal(status[3]!.found, "NativeUserFiles/libLive2DCubismCore.dylib", "one bare name serves both macOS platforms");
 });
 
+/** A picked folder as Studio hands it to an importer. */
+function picked(name: string, files: Record<string, string>): PickedFolder & {reads: string[]} {
+  const reads: string[] = [];
+  return {
+    name,
+    files: Object.entries(files).map(([path, text]) => ({path, size: text.length})),
+    reads,
+    async readText(path) {
+      reads.push(path);
+      const file = files[path];
+      if (file === undefined) throw new Error(`"${path}" is not one of the picked files`);
+      return file;
+    },
+  };
+}
+
+const hiyori = JSON.stringify({
+  Version: 3,
+  FileReferences: {
+    Moc: "hiyori.moc3",
+    Textures: ["hiyori.2048/texture_00.png", "hiyori.2048/texture_01.png"],
+    Physics: "hiyori.physics3.json",
+    Pose: "hiyori.pose3.json",
+    DisplayInfo: "hiyori.cdi3.json",
+    Motions: {Idle: [{File: "motion/m01.motion3.json"}], "Tap@Body": [{File: "motion/m09.motion3.json", Sound: "sounds/tap.wav"}]},
+    Expressions: [{Name: "F01", File: "expressions/F01.exp3.json"}],
+  },
+});
+
+test("studio: Add Live2D model copies the model3.json and what it names, nothing else", async () => {
+  const folder = picked("hiyori_pro", {
+    "hiyori_pro_t11.cmo3": "editor", "hiyori_pro_t04.can3": "editor", "ReadMe.txt": "readme",
+    "runtime/hiyori.model3.json": hiyori, "runtime/hiyori.moc3": "moc", "runtime/hiyori.2048/texture_00.png": "png",
+    "runtime/hiyori.2048/texture_01.png": "png", "runtime/hiyori.physics3.json": "{}", "runtime/hiyori.pose3.json": "{}",
+    "runtime/hiyori.cdi3.json": "{}", "runtime/motion/m01.motion3.json": "{}", "runtime/motion/m09.motion3.json": "{}",
+    "runtime/sounds/tap.wav": "wav", "runtime/expressions/F01.exp3.json": "{}",
+  });
+  const withCore = project({"NativeUserFiles/win32-x64/Live2DCubismCore.dll": "core"});
+  const plan = await planModelImport(folder, withCore, "en");
+  assert.equal(plan.folder, "Assets/Live2D/hiyori_pro", "named after the picked folder");
+  assert.deepEqual(plan.files.map((file) => `${file.from} -> ${file.to}`).sort(), [
+    "runtime/expressions/F01.exp3.json -> expressions/F01.exp3.json",
+    "runtime/hiyori.2048/texture_00.png -> hiyori.2048/texture_00.png",
+    "runtime/hiyori.2048/texture_01.png -> hiyori.2048/texture_01.png",
+    "runtime/hiyori.cdi3.json -> hiyori.cdi3.json",
+    "runtime/hiyori.moc3 -> hiyori.moc3",
+    "runtime/hiyori.model3.json -> hiyori.model3.json",
+    "runtime/hiyori.physics3.json -> hiyori.physics3.json",
+    "runtime/hiyori.pose3.json -> hiyori.pose3.json",
+    "runtime/motion/m01.motion3.json -> motion/m01.motion3.json",
+    "runtime/motion/m09.motion3.json -> motion/m09.motion3.json",
+    "runtime/sounds/tap.wav -> sounds/tap.wav",
+  ], "editor sources and stray files stay behind");
+  assert.equal(plan.open, "hiyori.model3.json");
+  assert.equal(plan.snippet, "[live2d.show id=hiyori_pro model=\"{folder}/hiyori.model3.json\"]");
+  assert.deepEqual(plan.notes.map((note) => note.level), ["warning", "warning"], "physics and pose are not played yet; Core is there");
+  assert.deepEqual(folder.reads, ["runtime/hiyori.model3.json"], "only the model3.json is read");
+
+  const runtimeOnly = await planModelImport(picked("runtime", {"hiyori.model3.json": hiyori, "hiyori.moc3": "moc"}), project({}), "zh-TW");
+  assert.equal(runtimeOnly.folder, "Assets/Live2D/hiyori", "a generic folder name gives way to the model's");
+  const levels = runtimeOnly.notes.map((note) => note.level);
+  assert.equal(levels.filter((level) => level === "error").length, 2, "both textures are missing: it cannot show");
+  assert.ok(runtimeOnly.notes.some((note) => note.level === "warning" && /Cubism Core/u.test(note.message)), "Core is missing");
+  assert.ok(runtimeOnly.notes.some((note) => note.level === "warning" && note.message.includes("motion/m01.motion3.json")),
+    "a missing motion only warns");
+});
+
+test("studio: Add Live2D model refuses a folder without a model and picks one of several", async () => {
+  await assert.rejects(planModelImport(picked("textures", {"a.png": "png"}), project({}), "en"), /no \.model3\.json/u);
+  await assert.rejects(planModelImport(picked("m", {"m.model3.json": "{"}), project({}), "en"), /not valid JSON/u);
+  const two = await planModelImport(picked("pack", {
+    "b/b.model3.json": JSON.stringify({FileReferences: {Moc: "b.moc3"}}), "b/b.moc3": "moc",
+    "a.model3.json": JSON.stringify({FileReferences: {Moc: "a.moc3", Textures: ["../outside.png"]}}), "a.moc3": "moc",
+  }), project({}), "en");
+  assert.deepEqual(two.files.map((file) => file.to), ["a.model3.json", "a.moc3"], "the shallowest model");
+  assert.ok(two.notes.some((note) => note.level === "info" && note.message.includes("b/b.model3.json")));
+  assert.ok(two.notes.some((note) => note.message.includes("outside the model's folder")));
+  assert.deepEqual(referencedFiles({FileReferences: {Moc: "x.moc3", UserData: "x.userdata3.json", Version: 3}}), ["x.moc3", "x.userdata3.json"]);
+  assert.equal(safeName("春 の model!", "x"), "春_の_model");
+  assert.equal(storyId("春_Haru 2"), "haru_2");
+  assert.equal(storyId("春"), "model");
+});
+
 test("studio: the manifest's userFiles, platforms and providers agree with the Studio side", () => {
   const manifest = JSON.parse(readFileSync(new URL("../live2d-cubism.pxextension", import.meta.url), "utf8"));
   const pxext = JSON.parse(readFileSync(new URL("../pxext.json", import.meta.url), "utf8"));
@@ -309,7 +393,12 @@ test("studio: the manifest's userFiles, platforms and providers agree with the S
   const contributed = new Set(manifest.studio.contributes.parameterOptions.map((item: {id: string}) => item.id));
   const used = manifest.commands.flatMap((command: {parameters: {optionsFrom?: {provider?: string}}[]}) =>
     command.parameters.map((parameter) => parameter.optionsFrom?.provider).filter(Boolean)) as string[];
-  assert.ok(used.length >= 5);
+  assert.ok(used.length >= 4);
+  const show = (manifest.commands as {id: string; parameters: Record<string, unknown>[]}[]).find((command) => command.id === "live2d.show")!;
+  assert.deepEqual(show.parameters.find((parameter) => parameter.name === "model"),
+    {...show.parameters.find((parameter) => parameter.name === "model"), type: "resource", resourceFilter: "*.model3.json", resourceBundle: "directory"},
+    "the model's folder ships with the game without resourceIncludes");
+  assert.deepEqual(manifest.studio.contributes.importers.map((item: {id: string; pick: string}) => [item.id, item.pick]), [["model", "directory"]]);
   for (const provider of used) {
     const [extension, id] = provider.split(":");
     assert.equal(extension, pxext.id, "providers are named by the package id");

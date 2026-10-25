@@ -4,14 +4,17 @@
 // build` and `pack`) in a sandboxed frame after each user allows it, with
 // read access to the project only (studio.permissions). It adds:
 //   - an inspector for *.model3.json (asset type live2d.model);
-//   - the choices for the commands' dropdowns (parameterOptions): models,
-//     motions, expressions, parameters, named in the manifest as
-//     owenliu0924/live2d-cubism:<id>.
+//   - "Add Live2D model…" in Assets (the `model` importer, studio/import.ts);
+//   - the choices for the commands' dropdowns (parameterOptions): motions,
+//     expressions, parameters, named in the manifest as
+//     owenliu0924/live2d-cubism:<id>. `model` is a resource parameter, so
+//     Studio's own file picker lists the .model3.json files.
 // The logic is in studio/model.ts (unit-tested); this file only wires it up.
 
+import {planModelImport} from "./studio/import.ts";
 import {ModelInspector} from "./studio/inspector.ts";
 import {
-  expressionChoices, inspectModel, modelChoices, motionChoices, parameterChoices, type ProjectReader,
+  expressionChoices, inspectModel, motionChoices, parameterChoices, type ProjectReader,
 } from "./studio/model.ts";
 import type {Activate} from "./studio/sdk.ts";
 
@@ -35,7 +38,7 @@ export const activate: Activate = (studio) => {
     },
   });
 
-  studio.parameterOptions.register("models", () => modelChoices(project));
+  studio.importers.register("model", (ctx) => planModelImport(ctx.source, project, ctx.locale));
   studio.parameterOptions.register("motions", (ctx) => motionChoices(project, ctx.parameters, ctx.locale));
   studio.parameterOptions.register("expressions", (ctx) => expressionChoices(project, ctx.parameters));
   studio.parameterOptions.register("parameters", (ctx) => parameterChoices(project, ctx.parameters));

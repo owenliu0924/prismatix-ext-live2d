@@ -3,7 +3,7 @@
   "schemaRevision": 2,
   "language": "typescript",
   "id": "live2d-cubism",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "requiredEngineVersion": ">=0.1.0 <0.2.0",
   "entry": "main.ts",
   "capabilities": [
@@ -116,13 +116,12 @@
         },
         {
           "name": "model",
-          "type": "string",
+          "type": "resource",
           "displayName": "model",
-          "description": "Project path of the .model3.json; its .moc3, textures, motions and expressions sit beside it.",
+          "description": "The model's .model3.json. Every file in its folder ships with the game, so keep one model per folder (Add Live2D model… in Studio's Assets does).",
           "required": true,
-          "optionsFrom": {
-            "provider": "owenliu0924/live2d-cubism:models"
-          }
+          "resourceFilter": "*.model3.json",
+          "resourceBundle": "directory"
         },
         {
           "name": "x",
@@ -408,11 +407,6 @@
       ],
       "parameterOptions": [
         {
-          "id": "models",
-          "displayName": "Live2D models",
-          "description": "The project's .model3.json files."
-        },
-        {
           "id": "motions",
           "displayName": "Motion groups",
           "description": "Motion groups of the model shown with this id (or of every model when that cannot be told)."
@@ -426,6 +420,14 @@
           "id": "parameters",
           "displayName": "Parameters",
           "description": "Parameter ids from the model's cdi3.json, or the ones its motions and expressions use."
+        }
+      ],
+      "importers": [
+        {
+          "id": "model",
+          "displayName": "Live2D model",
+          "description": "Copies a model Cubism Editor exported (its .model3.json and the files it names) into Assets/Live2D/<name>/, and checks it and Cubism Core.",
+          "pick": "directory"
         }
       ]
     }

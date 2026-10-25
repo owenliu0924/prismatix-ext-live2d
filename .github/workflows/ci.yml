@@ -24,7 +24,7 @@ env:
   # The engine the extension is built and tested against. @prismatix/cli is not
   # on npm yet, so CI builds it from this commit; bump it deliberately.
   ENGINE_REPOSITORY: PrisX/PrismatiXEngine
-  ENGINE_REF: 945b089e07fadcc74acf4e0558e8293f88be576f
+  ENGINE_REF: 162eb7f2cc0c898d240b604f38ca796ad50f092b
   # A draft release is reviewed and published by hand.
   RELEASE_DRAFT: "true"
 

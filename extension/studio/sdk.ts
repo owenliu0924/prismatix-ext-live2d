@@ -77,6 +77,46 @@ export interface ParameterOptionsContext {
 export type ParameterOptionsProvider = (ctx: ParameterOptionsContext) =>
   readonly (ParameterOption | string)[] | Promise<readonly (ParameterOption | string)[]>;
 
+/** What the user picked for an importer, readable while it plans. */
+export interface ImportSource {
+  /** The picked folder's name; "" when files were picked. */
+  readonly name: string;
+  /** Every file, with paths relative to the picked folder. */
+  readonly files: readonly {readonly path: string; readonly size: number}[];
+  readFile(path: string): Promise<Uint8Array>;
+  readText(path: string): Promise<string>;
+}
+
+export interface ImportContext {
+  readonly source: ImportSource;
+  readonly locale: StudioLocale;
+}
+
+/** A line Studio shows with the plan; any `error` blocks the import. */
+export interface ImportNote {
+  level: "error" | "warning" | "info";
+  message: string;
+}
+
+/**
+ * Which picked files to copy where. Studio shows it, lets the user rename the
+ * folder's last part, and copies after they confirm; the folder must not exist.
+ */
+export interface ImportPlan {
+  /** Project-relative folder to create, such as `Assets/Live2D/Haru`. */
+  folder: string;
+  /** `from`: a picked file; `to`: its path inside `folder`. */
+  files: readonly {from: string; to: string}[];
+  /** A copied file (its `to`) Studio selects afterwards. */
+  open?: string;
+  /** How to use it, shown with a Copy button; `{folder}` becomes the final folder. */
+  snippet?: string;
+  notes?: readonly ImportNote[];
+}
+
+/** Plans an import for a manifest `studio.contributes.importers` item; throw to refuse with a message. */
+export type Importer = (ctx: ImportContext) => ImportPlan | Promise<ImportPlan>;
+
 export interface Disposable {
   dispose(): void;
 }
@@ -91,6 +131,10 @@ export interface Studio {
   parameterOptions: {
     /** `id`: a `contributes.parameterOptions[].id` of the manifest (not qualified). */
     register(id: string, provider: ParameterOptionsProvider): Disposable;
+  };
+  importers: {
+    /** `id`: a `contributes.importers[].id` of the manifest. */
+    register(id: string, importer: Importer): Disposable;
   };
   project: StudioProject;
 }

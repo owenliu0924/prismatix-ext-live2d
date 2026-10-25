@@ -32,7 +32,9 @@ defineCommand("live2d.core", ({path}) => {
 
 defineCommand("live2d.show", ({id, model, x, y, height, z, idle, breath, blink}) => {
   const spec: ModelSpec = {
-    model, x, y, height, z, idle, breath, blink, motion: null, expression: "", params: {},
+    // A resource parameter: the Player passes {id, path}; saves keep the path.
+    model: typeof model === "string" ? model : model.path,
+    x, y, height, z, idle, breath, blink, motion: null, expression: "", params: {},
   };
   scene.update((state) => ({...state, models: {...state.models, [id]: spec}}));
 });

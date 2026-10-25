@@ -41,9 +41,9 @@ declare module "@prismatix/runtime" {
         readonly "id": string;
         /**
          * model
-         * Project path of the .model3.json; its .moc3, textures, motions and expressions sit beside it.
+         * The model's .model3.json. Every file in its folder ships with the game, so keep one model per folder (Add Live2D model… in Studio's Assets does).
          */
-        readonly "model": string;
+        readonly "model": ResourceValue;
         /**
          * x
          * Horizontal position of the model's feet, as a fraction of the screen width.

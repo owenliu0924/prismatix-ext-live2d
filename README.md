@@ -4,7 +4,7 @@ Show Live2D (Cubism) models in a [PrismatiX](https://github.com/PrisX/PrismatiXE
 game: idle animation, motions, expressions, blinking and breathing.
 
 Runs on Windows, macOS, Linux and Android (arm64). It does not run in Web or
-iOS builds. Needs PrismatiX Engine from `master` at commit `945b089` or later
+iOS builds. Needs PrismatiX Engine from `master` at commit `162eb7f2` or later
 (the 0.1.0 release is too old).
 
 ## 1. Install the extension
@@ -15,7 +15,7 @@ the main package `owenliu0924-live2d-cubism-<version>.pxext` and the
 lists which platforms it has). Keep them in one folder, then in your project:
 
 ```sh
-prismatix extension add ./owenliu0924-live2d-cubism-0.2.1.pxext --allow-native
+prismatix extension add ./owenliu0924-live2d-cubism-0.3.0.pxext --allow-native
 ```
 
 To build for Android as well, add `--platform win32-x64,android-arm64` (list
@@ -40,13 +40,23 @@ yourself:
 | Android | `Core/dll/android/arm64-v8a/libLive2DCubismCore.so` | `NativeUserFiles/live2d-cubism/android-arm64/` |
 
 Packing and running the game put Core in the right place for you. Add
-`NativeUserFiles/` to your `.gitignore`.
+`NativeUserFiles/` to your `.gitignore`. In PrismatiX Studio, Extensions →
+Live2D (Cubism) shows which platforms still need it and copies the file in
+for you.
 
 ## 3. Add a model
 
-Copy the model's folder (the `.model3.json` with its `.moc3`, textures,
-motions and expressions) into your project, for example
-`Assets/Live2D/Haru/`.
+**In PrismatiX Studio:** Assets → the arrow next to Import → **Add Live2D
+model…**, then pick the folder Cubism Editor exported (or a sample from the
+SDK). Studio copies the `.model3.json` and the files it names into
+`Assets/Live2D/<name>/`, leaves editor files (`.cmo3`, `.can3`) behind, and
+tells you what is missing.
+
+**By hand:** copy the folder with the `.model3.json`, its `.moc3`, textures,
+motions and expressions into your project, for example `Assets/Live2D/Haru/`.
+
+Keep one model per folder: the game ships every file in the folder of the
+model you show, so there is nothing to add to `prismatix.json`.
 
 ## 4. Use it in your story
 
@@ -73,11 +83,12 @@ Models are saved with the game, so loading a save and rolling back work.
 
 - Select a `.model3.json` in Assets to see its textures, motions, expressions
   and parameters, and whether Cubism Core is in place for each platform.
-- The commands' model, motion, expression and parameter fields become
-  dropdowns.
+- The `model` field lists the project's `.model3.json` files; motion,
+  expression and parameter fields become dropdowns for that model.
+- Assets → Import → Add Live2D model… (see step 3).
 
-Studio asks once before it runs this part. It can only read your project and
-cannot change any files.
+Studio asks once before it runs this part. It can only read your project;
+Studio itself copies a model in after you confirm.
 
 ## Not supported yet
 
