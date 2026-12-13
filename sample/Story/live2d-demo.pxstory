@@ -1,0 +1,27 @@
+; Live2D sample: a puppet the mock Core in this repository draws. A real
+; model needs Live2D's Cubism Core (see the guide).
+*開場
+[bg street]
+[live2d.show id=人偶 model=Assets/Live2D/Puppet/puppet.model3.json x=0.5 y=1.05 height=0.95 fade=0.5]
+街角走出來一個小小的人偶。
+[live2d.look id=人偶 mode=pointer]
+@人偶[voice=Assets/voice/puppet-hello.wav] 你好！我是 Live2D 擴充畫出來的人偶。
+@人偶 這句沒有語音，所以嘴巴跟著文字動。
+[live2d.expression id=人偶 name=smile]
+[live2d.motion id=人偶 group=TapBody wait=true]
+@人偶 揮完手了，接著回到待機動作。
+[show shirone left]
+[live2d.move id=人偶 x=0.72 duration=0.6]
+[live2d.tint id=人偶 brightness=0.7]
+@白音 我是一般的立繪，站在人偶旁邊。
+[live2d.tint id=人偶 brightness=1]
+[live2d.expression id=人偶 name=blush]
+[live2d.look id=人偶 mode=point x=0.25 y=0.45]
+@人偶 我在看白音喔。
+[live2d.motion id=人偶 group=Nod]
+[live2d.move id=人偶 mirror=true]
+@人偶 轉過來也可以。
+[hide shirone]
+[live2d.hide id=人偶 fade=0.5]
+人偶揮揮手，消失在街角。
+[end]
