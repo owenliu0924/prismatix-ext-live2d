@@ -41,7 +41,7 @@
         "userFiles": [
           {
             "name": "Live2DCubismCore.dll",
-            "hint": "Live2D's Cubism Core. Download the Cubism SDK for Native from live2d.com; the file is Core/dll/windows/x86_64/Live2DCubismCore.dll. Live2D's license applies: read it before you ship a game with Core."
+            "hint": "Live2D Cubism Core, proprietary software of Live2D Inc. that nobody else may give you: download the Cubism SDK for Native from https://www.live2d.com/en/sdk/download/native/ (accepting its licence) and take Core/dll/windows/x86_64/Live2DCubismCore.dll. Releasing a game may need Live2D's publication licence; check Live2D's current terms."
           }
         ]
       },
@@ -50,7 +50,7 @@
         "userFiles": [
           {
             "name": "libLive2DCubismCore.so",
-            "hint": "Live2D's Cubism Core. Download the Cubism SDK for Native from live2d.com; the file is Core/dll/linux/x86_64/libLive2DCubismCore.so. Live2D's license applies: read it before you ship a game with Core."
+            "hint": "Live2D Cubism Core, proprietary software of Live2D Inc. that nobody else may give you: download the Cubism SDK for Native from https://www.live2d.com/en/sdk/download/native/ (accepting its licence) and take Core/dll/linux/x86_64/libLive2DCubismCore.so. Releasing a game may need Live2D's publication licence; check Live2D's current terms."
           }
         ]
       },
@@ -59,7 +59,7 @@
         "userFiles": [
           {
             "name": "libLive2DCubismCore.dylib",
-            "hint": "Live2D's Cubism Core. Download the Cubism SDK for Native from live2d.com; the file is Core/dll/macos/libLive2DCubismCore.dylib. Live2D's license applies: read it before you ship a game with Core."
+            "hint": "Live2D Cubism Core, proprietary software of Live2D Inc. that nobody else may give you: download the Cubism SDK for Native from https://www.live2d.com/en/sdk/download/native/ (accepting its licence) and take Core/dll/macos/libLive2DCubismCore.dylib. Releasing a game may need Live2D's publication licence; check Live2D's current terms."
           }
         ]
       },
@@ -68,7 +68,7 @@
         "userFiles": [
           {
             "name": "libLive2DCubismCore.dylib",
-            "hint": "Live2D's Cubism Core. Download the Cubism SDK for Native from live2d.com; the file is Core/dll/macos/libLive2DCubismCore.dylib. Live2D's license applies: read it before you ship a game with Core."
+            "hint": "Live2D Cubism Core, proprietary software of Live2D Inc. that nobody else may give you: download the Cubism SDK for Native from https://www.live2d.com/en/sdk/download/native/ (accepting its licence) and take Core/dll/macos/libLive2DCubismCore.dylib. Releasing a game may need Live2D's publication licence; check Live2D's current terms."
           }
         ]
       },
@@ -77,7 +77,7 @@
         "userFiles": [
           {
             "name": "libLive2DCubismCore.so",
-            "hint": "Live2D's Cubism Core. Download the Cubism SDK for Native from live2d.com; the file is Core/dll/android/arm64-v8a/libLive2DCubismCore.so. Live2D's license applies: read it before you ship a game with Core."
+            "hint": "Live2D Cubism Core, proprietary software of Live2D Inc. that nobody else may give you: download the Cubism SDK for Native from https://www.live2d.com/en/sdk/download/native/ (accepting its licence) and take Core/dll/android/arm64-v8a/libLive2DCubismCore.so. Releasing a game may need Live2D's publication licence; check Live2D's current terms."
           }
         ]
       }

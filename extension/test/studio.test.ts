@@ -387,7 +387,7 @@ test("studio: the manifest's userFiles, platforms and providers agree with the S
   assert.deepEqual(manifest.platforms, CORE_FILES.map((file) => file.platform));
   for (const library of Object.values(libraries)) {
     assert.equal(library.userFiles?.length, 1);
-    assert.match(library.userFiles![0]!.hint!, /Cubism SDK for Native.*license/);
+    assert.match(library.userFiles![0]!.hint!, /Cubism SDK for Native.*licen[cs]e/);
     assert.equal(library.userFiles![0]!.sha256s, undefined, "Core versions vary");
   }
   const contributed = new Set(manifest.studio.contributes.parameterOptions.map((item: {id: string}) => item.id));

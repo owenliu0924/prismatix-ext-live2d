@@ -143,6 +143,54 @@ opacities, so she looks right once motions run (item 25), but a model whose
 motions do not would show every alternative at once. The inspector says
 "present, not run by this extension yet".
 
+## Status after engine commit 3503043 (extension 0.4.0)
+
+The packages are `@prisx/prismatix-*` now (`b76fcddc`); the native ABI is
+unchanged (1.1). Commands carry `labels` and `descriptions` in four
+languages and `pxext.json` `displayNames`, `descriptions` and `screenshots`
+(`502af7c0`, `6295f158`), which this extension now fills. `state.restored`
+(`2a54ad5b`) is what lets a load or rollback snap fades and skip replaying a
+motion. Items 26 (resource parameter) and 27 (Studio's capability list) are
+settled: `model` is a resource with `resourceBundle`. New in this round:
+
+### 31. Raw meshes are drawn outside the Stage: friction (engine)
+`after-stage` meshes draw after `Stage().Render()`, so the Stage's camera
+(`[camera]` zoom and pan) and `[flash]` never reach a Live2D model (checked
+in the QA Player: the model stays put and fully visible over a flash to
+black), and a model cannot stand behind a sprite. Authors must fade the model
+around such effects by hand. *Fix idea:* a Stage node that holds raw meshes
+(or shows a raw render target) in the Stage's tree, so camera, shake, flash,
+transitions, sprite order and node effects apply as to a sprite.
+
+### 32. Scripts cannot read the voice's loudness: friction (engine)
+The Player already measures a line's voice to move a sprite's mouth, but a
+script cannot read that level or when the voice started. The extension reads
+the voice file (`ctx.assets.readBytes`) and measures it in its native library
+(WAV and Ogg Vorbis through a vendored stb_vorbis), and assumes the voice
+starts with the line. A build that transcodes voices to Opus
+(`distribution.transcode`) defeats it, so the mouth then follows the text.
+*Fix idea:* `ctx.audio.voiceLevel()` or a `voice.level` event, plus the
+voice's playback position.
+
+### 33. QA journeys cannot move the pointer without clicking: friction (engine)
+`px.tap` moves the pointer and clicks, which also advances the Story, so the
+journey arranges its lines around each tap. *Fix idea:* a `pointer` request
+that only moves it.
+
+### 34. The Studio side cannot draw a model: friction (Studio)
+Studio's extension frame allows no WebAssembly (`script-src blob:
+'unsafe-inline'`) and no network, and its locales are zh-TW and en only
+(`StudioLocale`), while manifests now carry four. The inspector shows a
+schematic of the standard parameters instead of the model. *Fix idea:*
+`'wasm-unsafe-eval'` in the frame's CSP with a way to hand the Studio side a
+user-supplied Cubism Core for Web, or a channel from the Studio side to the
+preview Player; zh-CN and ja in `StudioLocale`.
+
+### 35. `pack` packs whatever is in native/<platform>/: doc
+A library left in `extension/native/<platform>/` from an older build is
+packed and signed like a fresh one. The tools now copy only the platforms
+asked for (`tools/sample.mjs --platforms`).
+
 ## Engine / SDK
 
 ### 1. Scripts cannot read binary resources: friction

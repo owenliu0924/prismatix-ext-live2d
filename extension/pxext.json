@@ -3,16 +3,34 @@
   "formatVersion": 1,
   "id": "owenliu0924/live2d-cubism",
   "displayName": "Live2D (Cubism)",
-  "description": "Shows Live2D Cubism models: motions, expressions, blink and breath, on raw meshes with a native Core bridge. You supply Live2D's Cubism Core.",
+  "description": "Live2D Cubism models in the Story: idle, motions, expressions, blinking, lip sync to the voice or text, looking at the pointer, fades and dimming, saved with the game. You supply Live2D's Cubism Core.",
+  "displayNames": {
+    "zh-TW": "Live2D（Cubism）",
+    "zh-CN": "Live2D（Cubism）",
+    "ja": "Live2D（Cubism）",
+    "en": "Live2D (Cubism)"
+  },
+  "descriptions": {
+    "zh-TW": "在劇情裡顯示 Live2D Cubism 模型：待機、動作、表情、眨眼、跟著語音或文字對嘴、看向游標、淡入淡出與調暗，跟著存檔與回溯。Cubism Core 請自行向 Live2D 取得。",
+    "zh-CN": "在剧情里显示 Live2D Cubism 模型：待机、动作、表情、眨眼、跟着语音或文字对嘴、看向光标、淡入淡出与调暗，跟着存档与回溯。Cubism Core 请自行向 Live2D 获取。",
+    "ja": "ストーリーで Live2D Cubism モデルを表示：待機、モーション、表情、まばたき、ボイスや文字に合わせた口パク、カーソルへの視線、フェードと暗転、セーブと巻き戻しに対応。Cubism Core は各自で Live2D から入手してください。",
+    "en": "Live2D Cubism models in the Story: idle, motions, expressions, blinking, lip sync to the voice or text, looking at the pointer, fades and dimming, saved with the game. You supply Live2D's Cubism Core."
+  },
   "author": {
     "name": "Owen Liu"
   },
   "license": "MIT",
+  "homepage": "https://github.com/owenliu0924/prismatix-ext-live2d/blob/main/docs/guide.md",
   "repository": "https://github.com/owenliu0924/prismatix-ext-live2d",
   "keywords": [
     "live2d",
     "cubism",
     "character",
+    "lip-sync",
     "native"
+  ],
+  "screenshots": [
+    "screenshots/lip-sync.jpg",
+    "screenshots/beside-sprite.jpg"
   ]
 }

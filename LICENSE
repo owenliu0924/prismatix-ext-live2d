@@ -21,4 +21,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Cubism Core, the Cubism SDK and Live2D models are not part of this software;
-they are licensed by Live2D Inc. and their authors on their own terms.
+they are licensed by Live2D Inc. and their authors on their own terms (see
+the README's licence section). The vendored stb_vorbis
+(native/vendor/stb_vorbis/) is by Sean Barrett and contributors, under the
+MIT license or public domain, as its file says.
