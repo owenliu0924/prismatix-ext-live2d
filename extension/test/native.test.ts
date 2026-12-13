@@ -259,7 +259,8 @@ test("with no path and no Core beside the plugin, the error says where Core goes
   run(3, state({haru: spec()}, ""));
   const errors = log.filter((line) => line.startsWith("error"));
   assert.equal(errors.length, 1, errors.join("\n"));
-  assert.match(errors[0]!, /Cubism Core was not found: cannot load the Cubism Core library '.*px-live2d-alone-.*' \(.+\); /);
+  // The loader's own reason follows in brackets (macOS lists every path it tried).
+  assert.match(errors[0]!, /Cubism Core was not found: cannot load the Cubism Core library '.*px-live2d-alone-.*' \(.+; cannot load/);
   assert.match(errors[0]!, /NativeUserFiles\/live2d-cubism\/<platform>\/ .*live2d\.core/);
   assert.equal(raw.meshes.size, 0);
 });

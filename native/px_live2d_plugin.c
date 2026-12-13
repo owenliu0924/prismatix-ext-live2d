@@ -78,7 +78,8 @@ static void Forget(uint32_t handle) {
 static PxStatus CoreLoad(void* user, const uint8_t* request, size_t size, PxResponse* response) {
     (void)user;
     char path[1024];
-    char error[512] = {0};
+    /* macOS dlopen messages list every path tried, so they run long. */
+    char error[1536] = {0};
     if (size >= sizeof path) return Refuse(response, "the Core path is too long");
     memcpy(path, request, size);
     path[size] = 0;
@@ -87,7 +88,7 @@ static PxStatus CoreLoad(void* user, const uint8_t* request, size_t size, PxResp
     } else {
         /* No path given: Core sits beside this library when pack or run copied it
          * there from NativeUserFiles/ (userFiles), else on the loader's own path. */
-        char beside_error[512] = "the Player gave no plugin_directory";
+        char beside_error[1536] = "the Player gave no plugin_directory";
         int loaded = 0;
         if (g_host->plugin_directory) {
             char beside[1024];
@@ -95,7 +96,7 @@ static PxStatus CoreLoad(void* user, const uint8_t* request, size_t size, PxResp
             loaded = cb_core_load(beside, beside_error, sizeof beside_error);
         }
         if (!loaded && !cb_core_load("", error, sizeof error)) {
-            char message[1400];
+            char message[3600];
             snprintf(message, sizeof message,
                      "Cubism Core was not found: %s; %s. Put %s in the project's NativeUserFiles/live2d-cubism/<platform>/ "
                      "(pack and run copy it beside the plugin), or pass its path with live2d.core",
