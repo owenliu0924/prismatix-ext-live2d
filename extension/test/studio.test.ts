@@ -351,7 +351,7 @@ test("studio: Add Live2D model copies the model3.json and what it names, nothing
   ], "editor sources and stray files stay behind");
   assert.equal(plan.open, "hiyori.model3.json");
   assert.equal(plan.snippet, "[live2d.show id=hiyori_pro model=\"{folder}/hiyori.model3.json\"]");
-  assert.deepEqual(plan.notes.map((note) => note.level), ["warning", "warning"], "physics and pose are not played yet; Core is there");
+  assert.deepEqual(plan.notes.map((note) => note.level), ["warning"], "physics is not run yet (pose is); Core is there");
   assert.deepEqual(folder.reads, ["runtime/hiyori.model3.json"], "only the model3.json is read");
 
   const runtimeOnly = await planModelImport(picked("runtime", {"hiyori.model3.json": hiyori, "hiyori.moc3": "moc"}), project({}), "zh-TW");

@@ -28,7 +28,8 @@ export interface ProjectReader {
   readFile(path: string): Promise<Uint8Array>;
 }
 
-export type Locale = "zh-TW" | "en";
+/** Studio's locale; Studio speaks zh-TW and en today, and the Studio side is ready for zh-CN and ja. */
+export type Locale = string;
 
 /** Something wrong with the model or a file it names; the inspector shows each as one line. */
 export type Problem =
@@ -152,10 +153,13 @@ export function displayInfoParameters(source: string): {id: string; name: string
   });
 }
 
-const cubismOfMoc: Record<number, string> = {1: "3.0", 2: "3.3", 3: "4.0", 4: "4.2", 5: "5.0"};
+const cubismOfMoc: Record<number, string> = {1: "3.0", 2: "3.3", 3: "4.0", 4: "4.2", 5: "5.0", 6: "5.3"};
 
 /** A .moc3's format version (the byte after "MOC3") and the Cubism release that introduced it; null when it is not a moc3. */
-export function mocVersion(bytes: Uint8Array): {version: number; cubism: string | null} | null {
+export function mocVersion(bytes: Uint8Array): {version: number; cubism: string | null; mock?: true} | null {
+  // The 8-byte stand-ins the repository's mock Core reads ("MOCK" or "PUPP" and a version), as the sample's puppet uses.
+  const magic = String.fromCharCode(...bytes.subarray(0, 4));
+  if (bytes.length === 8 && (magic === "MOCK" || magic === "PUPP")) return {version: bytes[4]!, cubism: null, mock: true};
   if (bytes.length < 5 || bytes[0] !== 0x4d || bytes[1] !== 0x4f || bytes[2] !== 0x43 || bytes[3] !== 0x33) return null;
   const version = bytes[4]!;
   return {version, cubism: cubismOfMoc[version] ?? null};
@@ -366,7 +370,8 @@ async function summaries(project: ProjectReader, paths: readonly string[]): Prom
 }
 
 const motionCount = (count: number, locale: Locale) =>
-  locale === "zh-TW" ? `${count} 個動作` : `${count} motion${count === 1 ? "" : "s"}`;
+  locale === "zh-TW" ? `${count} 個動作` : locale === "zh-CN" ? `${count} 个动作` : locale === "ja" ? `モーション ${count} 個`
+    : `${count} motion${count === 1 ? "" : "s"}`;
 
 /** `models`: the project's .model3.json files (the path is what Studio shows; a label would only crowd it). */
 export async function modelChoices(project: ProjectReader): Promise<Option[]> {
@@ -456,7 +461,9 @@ export function coreStatus(files: readonly string[]): CoreStatus[] {
 
 export interface ModelReport {
   readonly summary: ModelSummary;
-  readonly moc: {readonly path: string; readonly size: number; readonly version: number | null; readonly cubism: string | null} | null;
+  readonly moc: {readonly path: string; readonly size: number; readonly version: number | null; readonly cubism: string | null;
+    /** The mock Core's stand-in, not a Cubism moc (the sample's puppet). */
+    readonly mock?: true} | null;
   readonly textures: readonly {readonly path: string; readonly bytes: Uint8Array | null; readonly type: string | null}[];
   readonly motions: readonly {readonly group: string; readonly motions: readonly {readonly file: string; readonly duration: number | null; readonly loop: boolean}[]}[];
   readonly expressions: readonly {readonly name: string; readonly file: string}[];
@@ -495,7 +502,8 @@ export async function inspectModel(project: ProjectReader, path: string): Promis
   const moc = summary.moc === null ? Promise.resolve(null) : project.readFile(summary.moc).then((bytes) => {
     const version = mocVersion(bytes);
     if (version === null) problems.push({kind: "notMoc3", path: summary.moc!});
-    return {path: summary.moc!, size: bytes.length, version: version?.version ?? null, cubism: version?.cubism ?? null};
+    return {path: summary.moc!, size: bytes.length, version: version?.version ?? null, cubism: version?.cubism ?? null,
+      ...(version?.mock ? {mock: true as const} : {})};
   }, () => {
     missing(summary.moc!);
     return null;

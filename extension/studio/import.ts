@@ -38,8 +38,7 @@ const strings = {
     missingOptional: (path: string) => `${path} is named by the model but is not in the folder; the model still shows, without what uses it.`,
     outside: (path: string) => `${path} is outside the model's folder; it is not copied.`,
     several: (chosen: string, others: string) => `The folder holds more than one model; this imports ${chosen}. Import the others (${others}) from their own folders.`,
-    physics: "Physics (hair and cloth sway) is copied but the extension does not play it yet.",
-    pose: "Pose (switching parts such as arms) is copied but the extension does not apply it yet; such a model may show every variant of those parts at once.",
+    physics: "Physics (hair and clothes swaying) is copied, but the extension does not run it yet: those parts follow the motions only.",
     noCore: "Cubism Core is not in NativeUserFiles/ yet: the game cannot show Live2D until it is. Extensions → Live2D (Cubism) lists the file each platform needs.",
   },
   "zh-TW": {
@@ -50,9 +49,30 @@ const strings = {
     missingOptional: (path: string) => `模型用到 ${path}，但資料夾裡沒有；模型仍會顯示，只是用到它的動作、表情或效果不會作用。`,
     outside: (path: string) => `${path} 在模型資料夾之外，不會複製。`,
     several: (chosen: string, others: string) => `資料夾裡有不只一個模型，這次匯入 ${chosen}。其他的（${others}）請從各自的資料夾匯入。`,
-    physics: "物理（頭髮、衣服擺動）會一起複製，但擴充目前還不會播放。",
-    pose: "Pose（例如手臂的替換部件）會一起複製，但擴充目前還不會套用；這類模型可能會同時顯示所有替換部件。",
+    physics: "物理（頭髮、衣服擺動）會一起複製，但擴充目前還不會執行：那些部位只跟著動作動。",
     noCore: "NativeUserFiles/ 裡還沒有 Cubism Core，放進去之前遊戲無法顯示 Live2D。擴充 → Live2D (Cubism) 會列出各平台需要的檔案。",
+  },
+  "zh-CN": {
+    noModel: "文件夹里没有 .model3.json。请选择 Cubism Editor 为游戏导出的文件夹（里面有 .model3.json、.moc3 和贴图）。",
+    notJson: (path: string, detail: string) => `${path} 不是有效的 JSON：${detail}`,
+    noMoc: (path: string) => `${path} 没有指定 .moc3（FileReferences.Moc）。`,
+    missing: (path: string) => `模型用到 ${path}，但文件夹里没有这个文件。`,
+    missingOptional: (path: string) => `模型用到 ${path}，但文件夹里没有；模型仍会显示，只是用到它的动作、表情或效果不会生效。`,
+    outside: (path: string) => `${path} 在模型文件夹之外，不会复制。`,
+    several: (chosen: string, others: string) => `文件夹里有不止一个模型，这次导入 ${chosen}。其他的（${others}）请从各自的文件夹导入。`,
+    physics: "物理（头发、衣服摆动）会一起复制，但扩展目前还不会运行：那些部位只跟着动作动。",
+    noCore: "NativeUserFiles/ 里还没有 Cubism Core，放进去之前游戏无法显示 Live2D。扩展 → Live2D (Cubism) 会列出各平台需要的文件。",
+  },
+  "ja": {
+    noModel: "フォルダーに .model3.json がありません。Cubism Editor がゲーム用に書き出したフォルダー（.model3.json、.moc3、テクスチャがあるもの）を選んでください。",
+    notJson: (path: string, detail: string) => `${path} は正しい JSON ではありません：${detail}`,
+    noMoc: (path: string) => `${path} に .moc3（FileReferences.Moc）の指定がありません。`,
+    missing: (path: string) => `モデルが使う ${path} がフォルダーにありません。`,
+    missingOptional: (path: string) => `モデルが使う ${path} がフォルダーにありません。モデルは表示されますが、それを使うモーションや表情は動きません。`,
+    outside: (path: string) => `${path} はモデルのフォルダーの外にあるのでコピーしません。`,
+    several: (chosen: string, others: string) => `フォルダーに複数のモデルがあります。今回は ${chosen} を取り込みます。ほか（${others}）はそれぞれのフォルダーから取り込んでください。`,
+    physics: "物理演算（髪や服の揺れ）はコピーされますが、この拡張はまだ実行しません。その部分はモーションどおりにだけ動きます。",
+    noCore: "NativeUserFiles/ に Cubism Core がまだありません。置くまでゲームは Live2D を表示できません。拡張機能 → Live2D (Cubism) に各プラットフォームで必要なファイルが出ます。",
   },
 } as const;
 
@@ -91,7 +111,7 @@ function choose(models: readonly string[]): string {
 }
 
 export async function planModelImport(source: PickedFolder, project: ProjectReader, locale: Locale): Promise<ImportPlan> {
-  const text = strings[locale] ?? strings.en;
+  const text = strings[locale as keyof typeof strings] ?? strings.en;
   const models = source.files.map((file) => file.path).filter((path) => /\.model3\.json$/iu.test(path));
   if (models.length === 0) throw new Error(text.noModel);
   const model = choose(models);
@@ -128,7 +148,6 @@ export async function planModelImport(source: PickedFolder, project: ProjectRead
     files.push({from: path, to: base === "" ? path : path.slice(base.length + 1)});
   }
   if (typeof references.Physics === "string") notes.push({level: "warning", message: text.physics});
-  if (typeof references.Pose === "string") notes.push({level: "warning", message: text.pose});
 
   const core = coreStatus(await findFiles(project, () => true, NATIVE_USER_FILES, {includeSkipped: true}));
   if (core.every((entry) => entry.found === null)) notes.push({level: "warning", message: text.noCore});

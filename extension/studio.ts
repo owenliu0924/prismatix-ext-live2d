@@ -3,7 +3,8 @@
 // Studio loads dist/studio.js (bundled from this file by `prismatix extension
 // build` and `pack`) in a sandboxed frame after each user allows it, with
 // read access to the project only (studio.permissions). It adds:
-//   - an inspector for *.model3.json (asset type live2d.model);
+//   - an inspector for *.model3.json (asset type live2d.model) with a
+//     preview of each motion and expression (studio/preview.ts);
 //   - "Add Live2D model…" in Assets (the `model` importer, studio/import.ts);
 //   - the choices for the commands' dropdowns (parameterOptions): motions,
 //     expressions, parameters, named in the manifest as
@@ -23,7 +24,7 @@ export const activate: Activate = (studio) => {
 
   studio.inspectors.register("live2d.model", {
     async mount(element, ctx) {
-      const inspector = new ModelInspector(element, ctx.locale);
+      const inspector = new ModelInspector(element, ctx.locale, (path) => project.readText(path));
       mounted?.dispose();
       mounted = inspector;
       try {
