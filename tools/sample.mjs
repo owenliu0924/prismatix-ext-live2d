@@ -14,6 +14,7 @@
 //        [--signing-key <pem>]         default: a throwaway key
 //        [--platforms win32-x64,...]   native libraries to pack (default: this computer's)
 //        [--output <dir>]              default: out/sample
+//        [--sample <dir>]              another sample folder laid out like sample/ (default: sample/)
 //        [--keep]                      keep the scratch projects (their folder is printed)
 //
 // The mock Core draws the sample's puppet only; a real model needs Live2D's
@@ -105,7 +106,7 @@ try {
   for (const locale of ["ja", "en"])
     writeFileSync(join(game, "Content", "Localization", `${locale}.json`), `${JSON.stringify({...base, locale, fontChain: []}, null, 2)}\n`);
   run(game, ["add", "fonts", "--project", "."]);
-  const sample = join(here, "sample");
+  const sample = resolve(option("sample") ?? join(here, "sample"));
   for (const entry of readdirSync(sample, {withFileTypes: true}))
     if (entry.isDirectory()) cpSync(join(sample, entry.name), join(game, entry.name), {recursive: true, force: true});
   const scene = readdirSync(join(sample, "Story")).find((file) => file.endsWith(".pxstory"));
