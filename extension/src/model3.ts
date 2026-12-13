@@ -8,13 +8,17 @@ export interface MotionFile {
 }
 
 export interface Model3 {
-  /** Project path of the .moc3 (the sample reads `<moc>.b64`, see tools/moc-to-text.mjs). */
+  /** Project path of the .moc3. */
   readonly moc: string;
   readonly textures: readonly string[];
   readonly motions: Readonly<Record<string, readonly MotionFile[]>>;
   readonly expressions: Readonly<Record<string, string>>;
   readonly eyeBlinkIds: readonly string[];
   readonly lipSyncIds: readonly string[];
+  /** Project path of the pose3.json, if the model has one. */
+  readonly pose?: string;
+  /** Project path of the physics3.json, if any (not run by this extension). */
+  readonly physics?: string;
 }
 
 /** "a/b/../c.png" -> "a/c.png"; `base` is a folder, `relative` may climb out of it. */
@@ -39,6 +43,8 @@ interface RawModel3 {
     Textures?: string[];
     Motions?: Record<string, {File: string; FadeInTime?: number; FadeOutTime?: number}[]>;
     Expressions?: {Name: string; File: string}[];
+    Pose?: string;
+    Physics?: string;
   };
   Groups?: {Target?: string; Name?: string; Ids?: string[]}[];
 }
@@ -66,5 +72,7 @@ export function parseModel3(text: string, modelPath: string): Model3 {
     expressions,
     eyeBlinkIds: group("EyeBlink"),
     lipSyncIds: group("LipSync"),
+    ...(references.Pose ? {pose: resolvePath(folder, references.Pose)} : {}),
+    ...(references.Physics ? {physics: resolvePath(folder, references.Physics)} : {}),
   };
 }

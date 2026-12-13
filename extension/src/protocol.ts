@@ -74,6 +74,8 @@ export interface UpdateOptions {
   readonly transform: readonly [ax: number, ay: number, tx: number, ty: number];
   readonly parameters: ArrayLike<number>;
   readonly partOpacities?: ArrayLike<number>;
+  /** Multiplied into every vertex color: r, g, b, a in 0-1 (omitted: 1, 1, 1, 1). */
+  readonly color?: readonly [r: number, g: number, b: number, a: number];
 }
 
 export interface UpdateFrame {
@@ -147,7 +149,8 @@ export function decodeCreate(bytes: Uint8Array): CreatedModel {
 
 export function encodeUpdate(options: UpdateOptions): Uint8Array {
   const parts = options.partOpacities ?? [];
-  const bytes = new Uint8Array(4 + 4 + 16 + 4 + options.parameters.length * 4 + 4 + parts.length * 4);
+  const colorBytes = options.color ? 16 : 0;
+  const bytes = new Uint8Array(4 + 4 + 16 + 4 + options.parameters.length * 4 + 4 + parts.length * 4 + colorBytes);
   const data = new DataView(bytes.buffer);
   let at = 0;
   data.setUint32(at, options.handle, true); at += 4;
@@ -157,7 +160,23 @@ export function encodeUpdate(options: UpdateOptions): Uint8Array {
   for (let index = 0; index < options.parameters.length; index += 1) { data.setFloat32(at, options.parameters[index]!, true); at += 4; }
   data.setUint32(at, parts.length, true); at += 4;
   for (let index = 0; index < parts.length; index += 1) { data.setFloat32(at, parts[index]!, true); at += 4; }
+  if (options.color) for (const value of options.color) { data.setFloat32(at, value, true); at += 4; }
   return bytes;
+}
+
+/** live2d.audio.envelope: a voice's loudness, `levelsPerSecond` values a second. */
+export function encodeEnvelopeRequest(levelsPerSecond: number, file: Uint8Array): Uint8Array {
+  const bytes = new Uint8Array(4 + file.length);
+  new DataView(bytes.buffer).setUint32(0, levelsPerSecond, true);
+  bytes.set(file, 4);
+  return bytes;
+}
+
+export function decodeEnvelope(bytes: Uint8Array): Float32Array {
+  if (bytes.length < 4) throw new Error("Live2D: the voice envelope is truncated");
+  const count = view(bytes).getUint32(0, true);
+  if (4 + count * 4 !== bytes.length) throw new Error("Live2D: the voice envelope has the wrong size");
+  return new Float32Array(aligned(bytes).slice(4).buffer, 0, count);
 }
 
 export function decodeUpdate(bytes: Uint8Array, description: ModelDescription): UpdateFrame {

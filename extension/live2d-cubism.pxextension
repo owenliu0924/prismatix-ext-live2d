@@ -3,12 +3,13 @@
   "schemaRevision": 2,
   "language": "typescript",
   "id": "live2d-cubism",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "requiredEngineVersion": ">=0.1.0 <0.2.0",
   "entry": "main.ts",
   "capabilities": [
     "runtime",
     "persistence",
+    "ui",
     "raw.mesh",
     "native"
   ],
@@ -31,7 +32,8 @@
       "live2d.core.load",
       "live2d.model.create",
       "live2d.model.update",
-      "live2d.model.release"
+      "live2d.model.release",
+      "live2d.audio.envelope"
     ],
     "libraries": {
       "win32-x64": {
@@ -83,26 +85,21 @@
   },
   "commands": [
     {
-      "id": "live2d.core",
-      "displayName": "Set Cubism Core",
-      "description": "Where Live2D's Cubism Core library is. Leave the path empty to use the Core that pack and run copy beside the plugin from the project's NativeUserFiles/.",
-      "category": "Live2D",
-      "await": false,
-      "rollback": "reversible",
-      "parameters": [
-        {
-          "name": "path",
-          "type": "string",
-          "displayName": "path",
-          "description": "Absolute path of Live2D's Cubism Core library, to override the one beside the plugin. Empty looks beside the plugin first, then uses the platform's default name.",
-          "default": ""
-        }
-      ]
-    },
-    {
       "id": "live2d.show",
-      "displayName": "Show Model",
-      "description": "Shows a Live2D model, or replaces the one with this id.",
+      "displayName": "Show Live2D model",
+      "description": "Shows a Live2D model, or replaces the one with this id. It loops its idle motion, blinks, breathes and moves its mouth when it speaks.",
+      "labels": {
+        "zh-TW": "顯示 Live2D 模型",
+        "zh-CN": "显示 Live2D 模型",
+        "ja": "Live2D モデルを表示",
+        "en": "Show Live2D model"
+      },
+      "descriptions": {
+        "zh-TW": "顯示一個 Live2D 模型（或替換同 ID 的模型）。待機動作循環播放，會眨眼、呼吸，說話時嘴巴跟著動。",
+        "zh-CN": "显示一个 Live2D 模型（或替换同 ID 的模型）。待机动作循环播放，会眨眼、呼吸，说话时嘴巴跟着动。",
+        "ja": "Live2D モデルを表示します（同じ ID のモデルは置き換え）。待機モーションをループし、まばたき・呼吸をし、話すと口が動きます。",
+        "en": "Shows a Live2D model, or replaces the one with this id. It loops its idle motion, blinks, breathes and moves its mouth when it speaks."
+      },
       "category": "Live2D",
       "await": false,
       "rollback": "reversible",
@@ -110,15 +107,39 @@
         {
           "name": "id",
           "type": "string",
-          "displayName": "id",
-          "description": "Name you use to refer to the model later.",
+          "displayName": "Model id",
+          "description": "The name you refer to the model by later; by default also the speaker whose lines move its mouth.",
+          "labels": {
+            "zh-TW": "模型 ID",
+            "zh-CN": "模型 ID",
+            "ja": "モデル ID",
+            "en": "Model id"
+          },
+          "descriptions": {
+            "zh-TW": "之後用來指定這個模型的名字；預設也是會讓它對嘴的說話者名字。",
+            "zh-CN": "之后用来指定这个模型的名字；默认也是会让它对嘴的说话者名字。",
+            "ja": "このモデルを後で指す名前。既定では口パクする話者名でもあります。",
+            "en": "The name you refer to the model by later; by default also the speaker whose lines move its mouth."
+          },
           "required": true
         },
         {
           "name": "model",
           "type": "resource",
-          "displayName": "model",
-          "description": "The model's .model3.json. Every file in its folder ships with the game, so keep one model per folder (Add Live2D model… in Studio's Assets does).",
+          "displayName": "Model",
+          "description": "The model's .model3.json. Every file in its folder ships with the game, so keep one model per folder.",
+          "labels": {
+            "zh-TW": "模型",
+            "zh-CN": "模型",
+            "ja": "モデル",
+            "en": "Model"
+          },
+          "descriptions": {
+            "zh-TW": "模型的 .model3.json。它所在資料夾的所有檔案都會隨遊戲打包，所以一個資料夾放一個模型。",
+            "zh-CN": "模型的 .model3.json。它所在文件夹的所有文件都会随游戏打包，所以一个文件夹放一个模型。",
+            "ja": "モデルの .model3.json。そのフォルダーのファイルはすべてゲームに同梱されるので、1 フォルダーに 1 モデルにしてください。",
+            "en": "The model's .model3.json. Every file in its folder ships with the game, so keep one model per folder."
+          },
           "required": true,
           "resourceFilter": "*.model3.json",
           "resourceBundle": "directory"
@@ -126,8 +147,20 @@
         {
           "name": "x",
           "type": "number",
-          "displayName": "x",
-          "description": "Horizontal position of the model's feet, as a fraction of the screen width.",
+          "displayName": "X",
+          "description": "Where the model's feet stand across the screen, as a fraction of its width (0 left, 0.5 centre, 1 right).",
+          "labels": {
+            "zh-TW": "X 位置",
+            "zh-CN": "X 位置",
+            "ja": "X 位置",
+            "en": "X"
+          },
+          "descriptions": {
+            "zh-TW": "腳底的水平位置，畫面寬度的比例（0 左、0.5 中、1 右）。",
+            "zh-CN": "脚底的水平位置，画面宽度的比例（0 左、0.5 中、1 右）。",
+            "ja": "足元の横位置。画面幅に対する割合（0 左・0.5 中央・1 右）。",
+            "en": "Where the model's feet stand across the screen, as a fraction of its width (0 left, 0.5 centre, 1 right)."
+          },
           "default": 0.5,
           "range": {
             "minimum": -2,
@@ -138,8 +171,20 @@
         {
           "name": "y",
           "type": "number",
-          "displayName": "y",
-          "description": "Vertical position of the model's feet, as a fraction of the screen height.",
+          "displayName": "Y",
+          "description": "Where the model's feet stand down the screen, as a fraction of its height (1 is the bottom edge).",
+          "labels": {
+            "zh-TW": "Y 位置",
+            "zh-CN": "Y 位置",
+            "ja": "Y 位置",
+            "en": "Y"
+          },
+          "descriptions": {
+            "zh-TW": "腳底的垂直位置，畫面高度的比例（1 是底邊）。",
+            "zh-CN": "脚底的垂直位置，画面高度的比例（1 是底边）。",
+            "ja": "足元の縦位置。画面の高さに対する割合（1 が下端）。",
+            "en": "Where the model's feet stand down the screen, as a fraction of its height (1 is the bottom edge)."
+          },
           "default": 1,
           "range": {
             "minimum": -2,
@@ -150,8 +195,20 @@
         {
           "name": "height",
           "type": "number",
-          "displayName": "height",
-          "description": "Height of the model's canvas, as a fraction of the screen height.",
+          "displayName": "Height",
+          "description": "How tall the model's canvas is, as a fraction of the screen height (1 = as tall as the screen).",
+          "labels": {
+            "zh-TW": "高度",
+            "zh-CN": "高度",
+            "ja": "高さ",
+            "en": "Height"
+          },
+          "descriptions": {
+            "zh-TW": "模型畫布的高度，畫面高度的比例（1 = 與畫面同高）。",
+            "zh-CN": "模型画布的高度，画面高度的比例（1 = 与画面同高）。",
+            "ja": "モデルのキャンバスの高さ。画面の高さに対する割合（1 = 画面と同じ）。",
+            "en": "How tall the model's canvas is, as a fraction of the screen height (1 = as tall as the screen)."
+          },
           "default": 1,
           "range": {
             "minimum": 0.05,
@@ -162,8 +219,20 @@
         {
           "name": "z",
           "type": "integer",
-          "displayName": "z",
-          "description": "Models with a higher z draw over lower ones.",
+          "displayName": "Z order",
+          "description": "A model with a higher z draws in front of lower ones.",
+          "labels": {
+            "zh-TW": "前後順序",
+            "zh-CN": "前后顺序",
+            "ja": "重なり順",
+            "en": "Z order"
+          },
+          "descriptions": {
+            "zh-TW": "z 較大的模型畫在較小的前面。",
+            "zh-CN": "z 较大的模型画在较小的前面。",
+            "ja": "z が大きいモデルほど手前に描かれます。",
+            "en": "A model with a higher z draws in front of lower ones."
+          },
           "default": 0,
           "range": {
             "minimum": 0,
@@ -173,8 +242,20 @@
         {
           "name": "idle",
           "type": "string",
-          "displayName": "idle",
-          "description": "Motion group looped while nothing else plays (empty for none).",
+          "displayName": "Idle motion",
+          "description": "The motion group looped while nothing else plays (empty for none).",
+          "labels": {
+            "zh-TW": "待機動作",
+            "zh-CN": "待机动作",
+            "ja": "待機モーション",
+            "en": "Idle motion"
+          },
+          "descriptions": {
+            "zh-TW": "沒有其他動作時循環播放的動作群組（空白 = 不播放）。",
+            "zh-CN": "没有其他动作时循环播放的动作组（空白 = 不播放）。",
+            "ja": "ほかのモーションがないときにループするモーショングループ（空欄 = なし）。",
+            "en": "The motion group looped while nothing else plays (empty for none)."
+          },
           "default": "Idle",
           "optionsFrom": {
             "provider": "owenliu0924/live2d-cubism:motions"
@@ -183,23 +264,125 @@
         {
           "name": "breath",
           "type": "boolean",
-          "displayName": "breath",
-          "description": "Add Cubism's breathing sway.",
+          "displayName": "Breathing",
+          "description": "Adds Cubism's breathing sway.",
+          "labels": {
+            "zh-TW": "呼吸",
+            "zh-CN": "呼吸",
+            "ja": "呼吸",
+            "en": "Breathing"
+          },
+          "descriptions": {
+            "zh-TW": "加上 Cubism 的呼吸擺動。",
+            "zh-CN": "加上 Cubism 的呼吸摆动。",
+            "ja": "Cubism の呼吸の揺れを加えます。",
+            "en": "Adds Cubism's breathing sway."
+          },
           "default": true
         },
         {
           "name": "blink",
           "type": "boolean",
-          "displayName": "blink",
-          "description": "Blink using the model's EyeBlink group.",
+          "displayName": "Blinking",
+          "description": "Blinks with the model's EyeBlink parameters.",
+          "labels": {
+            "zh-TW": "眨眼",
+            "zh-CN": "眨眼",
+            "ja": "まばたき",
+            "en": "Blinking"
+          },
+          "descriptions": {
+            "zh-TW": "用模型的 EyeBlink 參數自動眨眼。",
+            "zh-CN": "用模型的 EyeBlink 参数自动眨眼。",
+            "ja": "モデルの EyeBlink パラメータで自動的にまばたきします。",
+            "en": "Blinks with the model's EyeBlink parameters."
+          },
           "default": true
+        },
+        {
+          "name": "mirror",
+          "type": "boolean",
+          "displayName": "Mirror",
+          "description": "Draws the model flipped left to right.",
+          "labels": {
+            "zh-TW": "左右翻轉",
+            "zh-CN": "左右翻转",
+            "ja": "左右反転",
+            "en": "Mirror"
+          },
+          "descriptions": {
+            "zh-TW": "左右翻轉顯示。",
+            "zh-CN": "左右翻转显示。",
+            "ja": "左右を反転して表示します。",
+            "en": "Draws the model flipped left to right."
+          },
+          "default": false
+        },
+        {
+          "name": "fade",
+          "type": "number",
+          "displayName": "Fade in",
+          "description": "Seconds the model takes to fade in (0 appears at once).",
+          "labels": {
+            "zh-TW": "淡入秒數",
+            "zh-CN": "淡入秒数",
+            "ja": "フェードイン秒数",
+            "en": "Fade in"
+          },
+          "descriptions": {
+            "zh-TW": "淡入的秒數（0 = 立刻出現）。",
+            "zh-CN": "淡入的秒数（0 = 立刻出现）。",
+            "ja": "フェードインの秒数（0 = すぐ表示）。",
+            "en": "Seconds the model takes to fade in (0 appears at once)."
+          },
+          "default": 0.3,
+          "range": {
+            "minimum": 0,
+            "maximum": 10,
+            "step": 0.05
+          }
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "displayName": "Layer",
+          "description": "stage: over backgrounds and sprites, under the message window. overlay: over the game's screens too (message window, menus).",
+          "labels": {
+            "zh-TW": "圖層",
+            "zh-CN": "图层",
+            "ja": "レイヤー",
+            "en": "Layer"
+          },
+          "descriptions": {
+            "zh-TW": "stage：在背景和立繪之上、對話框之下。overlay：連遊戲畫面（對話框、選單）也蓋過。",
+            "zh-CN": "stage：在背景和立绘之上、对话框之下。overlay：连游戏画面（对话框、菜单）也盖过。",
+            "ja": "stage：背景と立ち絵の上、メッセージウィンドウの下。overlay：ゲーム画面（メッセージウィンドウ・メニュー）の上にも描きます。",
+            "en": "stage: over backgrounds and sprites, under the message window. overlay: over the game's screens too (message window, menus)."
+          },
+          "default": "stage",
+          "enum": [
+            "stage",
+            "overlay"
+          ]
         }
       ]
     },
     {
       "id": "live2d.hide",
-      "displayName": "Hide Model",
-      "description": "Removes a model.",
+      "displayName": "Hide Live2D model",
+      "description": "Fades a model out and removes it.",
+      "labels": {
+        "zh-TW": "隱藏 Live2D 模型",
+        "zh-CN": "隐藏 Live2D 模型",
+        "ja": "Live2D モデルを隠す",
+        "en": "Hide Live2D model"
+      },
+      "descriptions": {
+        "zh-TW": "淡出並移除模型。",
+        "zh-CN": "淡出并移除模型。",
+        "ja": "モデルをフェードアウトして取り除きます。",
+        "en": "Fades a model out and removes it."
+      },
       "category": "Live2D",
       "await": false,
       "rollback": "reversible",
@@ -207,16 +390,64 @@
         {
           "name": "id",
           "type": "string",
-          "displayName": "id",
-          "description": "",
+          "displayName": "Model id",
+          "description": "The name you gave the model in live2d.show.",
+          "labels": {
+            "zh-TW": "模型 ID",
+            "zh-CN": "模型 ID",
+            "ja": "モデル ID",
+            "en": "Model id"
+          },
+          "descriptions": {
+            "zh-TW": "live2d.show 時取的名字。",
+            "zh-CN": "live2d.show 时取的名字。",
+            "ja": "live2d.show で付けた名前。",
+            "en": "The name you gave the model in live2d.show."
+          },
           "required": true
+        },
+        {
+          "name": "fade",
+          "type": "number",
+          "displayName": "Fade out",
+          "description": "Seconds the model takes to fade out (0 removes it at once).",
+          "labels": {
+            "zh-TW": "淡出秒數",
+            "zh-CN": "淡出秒数",
+            "ja": "フェードアウト秒数",
+            "en": "Fade out"
+          },
+          "descriptions": {
+            "zh-TW": "淡出的秒數（0 = 立刻消失）。",
+            "zh-CN": "淡出的秒数（0 = 立刻消失）。",
+            "ja": "フェードアウトの秒数（0 = すぐ消える）。",
+            "en": "Seconds the model takes to fade out (0 removes it at once)."
+          },
+          "default": 0.3,
+          "range": {
+            "minimum": 0,
+            "maximum": 10,
+            "step": 0.05
+          }
         }
       ]
     },
     {
       "id": "live2d.move",
-      "displayName": "Move Model",
-      "description": "Moves and resizes a shown model.",
+      "displayName": "Move Live2D model",
+      "description": "Moves, resizes or mirrors a shown model; only the values you write change, optionally over a few seconds.",
+      "labels": {
+        "zh-TW": "移動 Live2D 模型",
+        "zh-CN": "移动 Live2D 模型",
+        "ja": "Live2D モデルを動かす",
+        "en": "Move Live2D model"
+      },
+      "descriptions": {
+        "zh-TW": "移動、縮放或翻轉已顯示的模型；只改寫了的值，可以花幾秒慢慢移過去。",
+        "zh-CN": "移动、缩放或翻转已显示的模型；只改写了的值，可以花几秒慢慢移过去。",
+        "ja": "表示中のモデルを移動・拡大縮小・反転します。書いた値だけ変わり、秒数をかけて移動できます。",
+        "en": "Moves, resizes or mirrors a shown model; only the values you write change, optionally over a few seconds."
+      },
       "category": "Live2D",
       "await": false,
       "rollback": "reversible",
@@ -224,16 +455,39 @@
         {
           "name": "id",
           "type": "string",
-          "displayName": "id",
-          "description": "",
+          "displayName": "Model id",
+          "description": "The name you gave the model in live2d.show.",
+          "labels": {
+            "zh-TW": "模型 ID",
+            "zh-CN": "模型 ID",
+            "ja": "モデル ID",
+            "en": "Model id"
+          },
+          "descriptions": {
+            "zh-TW": "live2d.show 時取的名字。",
+            "zh-CN": "live2d.show 时取的名字。",
+            "ja": "live2d.show で付けた名前。",
+            "en": "The name you gave the model in live2d.show."
+          },
           "required": true
         },
         {
           "name": "x",
           "type": "number",
-          "displayName": "x",
-          "description": "",
-          "default": 0.5,
+          "displayName": "X",
+          "description": "Where the model's feet stand across the screen, as a fraction of its width (0 left, 0.5 centre, 1 right).",
+          "labels": {
+            "zh-TW": "X 位置",
+            "zh-CN": "X 位置",
+            "ja": "X 位置",
+            "en": "X"
+          },
+          "descriptions": {
+            "zh-TW": "腳底的水平位置，畫面寬度的比例（0 左、0.5 中、1 右）。",
+            "zh-CN": "脚底的水平位置，画面宽度的比例（0 左、0.5 中、1 右）。",
+            "ja": "足元の横位置。画面幅に対する割合（0 左・0.5 中央・1 右）。",
+            "en": "Where the model's feet stand across the screen, as a fraction of its width (0 left, 0.5 centre, 1 right)."
+          },
           "range": {
             "minimum": -2,
             "maximum": 3,
@@ -243,9 +497,20 @@
         {
           "name": "y",
           "type": "number",
-          "displayName": "y",
-          "description": "",
-          "default": 1,
+          "displayName": "Y",
+          "description": "Where the model's feet stand down the screen, as a fraction of its height (1 is the bottom edge).",
+          "labels": {
+            "zh-TW": "Y 位置",
+            "zh-CN": "Y 位置",
+            "ja": "Y 位置",
+            "en": "Y"
+          },
+          "descriptions": {
+            "zh-TW": "腳底的垂直位置，畫面高度的比例（1 是底邊）。",
+            "zh-CN": "脚底的垂直位置，画面高度的比例（1 是底边）。",
+            "ja": "足元の縦位置。画面の高さに対する割合（1 が下端）。",
+            "en": "Where the model's feet stand down the screen, as a fraction of its height (1 is the bottom edge)."
+          },
           "range": {
             "minimum": -2,
             "maximum": 3,
@@ -255,37 +520,148 @@
         {
           "name": "height",
           "type": "number",
-          "displayName": "height",
-          "description": "",
-          "default": 1,
+          "displayName": "Height",
+          "description": "How tall the model's canvas is, as a fraction of the screen height (1 = as tall as the screen).",
+          "labels": {
+            "zh-TW": "高度",
+            "zh-CN": "高度",
+            "ja": "高さ",
+            "en": "Height"
+          },
+          "descriptions": {
+            "zh-TW": "模型畫布的高度，畫面高度的比例（1 = 與畫面同高）。",
+            "zh-CN": "模型画布的高度，画面高度的比例（1 = 与画面同高）。",
+            "ja": "モデルのキャンバスの高さ。画面の高さに対する割合（1 = 画面と同じ）。",
+            "en": "How tall the model's canvas is, as a fraction of the screen height (1 = as tall as the screen)."
+          },
           "range": {
             "minimum": 0.05,
             "maximum": 5,
             "step": 0.01
+          }
+        },
+        {
+          "name": "z",
+          "type": "integer",
+          "displayName": "Z order",
+          "description": "A model with a higher z draws in front of lower ones.",
+          "labels": {
+            "zh-TW": "前後順序",
+            "zh-CN": "前后顺序",
+            "ja": "重なり順",
+            "en": "Z order"
+          },
+          "descriptions": {
+            "zh-TW": "z 較大的模型畫在較小的前面。",
+            "zh-CN": "z 较大的模型画在较小的前面。",
+            "ja": "z が大きいモデルほど手前に描かれます。",
+            "en": "A model with a higher z draws in front of lower ones."
+          },
+          "range": {
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        {
+          "name": "mirror",
+          "type": "boolean",
+          "displayName": "Mirror",
+          "description": "Draws the model flipped left to right.",
+          "labels": {
+            "zh-TW": "左右翻轉",
+            "zh-CN": "左右翻转",
+            "ja": "左右反転",
+            "en": "Mirror"
+          },
+          "descriptions": {
+            "zh-TW": "左右翻轉顯示。",
+            "zh-CN": "左右翻转显示。",
+            "ja": "左右を反転して表示します。",
+            "en": "Draws the model flipped left to right."
+          }
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "displayName": "Duration",
+          "description": "Seconds the move takes (0 is at once).",
+          "labels": {
+            "zh-TW": "秒數",
+            "zh-CN": "秒数",
+            "ja": "秒数",
+            "en": "Duration"
+          },
+          "descriptions": {
+            "zh-TW": "移動花的秒數（0 = 立刻）。",
+            "zh-CN": "移动花的秒数（0 = 立刻）。",
+            "ja": "移動にかける秒数（0 = すぐ）。",
+            "en": "Seconds the move takes (0 is at once)."
+          },
+          "default": 0,
+          "range": {
+            "minimum": 0,
+            "maximum": 10,
+            "step": 0.05
           }
         }
       ]
     },
     {
       "id": "live2d.motion",
-      "displayName": "Play Motion",
-      "description": "Plays a motion of the model3.json; the idle motion resumes afterwards.",
+      "displayName": "Play Live2D motion",
+      "description": "Plays one of the model's motions; its idle motion resumes afterwards. Can hold the Story until it ends.",
+      "labels": {
+        "zh-TW": "播放 Live2D 動作",
+        "zh-CN": "播放 Live2D 动作",
+        "ja": "Live2D モーションを再生",
+        "en": "Play Live2D motion"
+      },
+      "descriptions": {
+        "zh-TW": "播放模型的一個動作，結束後回到待機動作。可以等它播完才繼續劇情。",
+        "zh-CN": "播放模型的一个动作，结束后回到待机动作。可以等它播完才继续剧情。",
+        "ja": "モデルのモーションを再生し、終わると待機モーションに戻ります。終わるまでストーリーを待たせることもできます。",
+        "en": "Plays one of the model's motions; its idle motion resumes afterwards. Can hold the Story until it ends."
+      },
       "category": "Live2D",
-      "await": false,
+      "await": true,
       "rollback": "reversible",
       "parameters": [
         {
           "name": "id",
           "type": "string",
-          "displayName": "id",
-          "description": "",
+          "displayName": "Model id",
+          "description": "The name you gave the model in live2d.show.",
+          "labels": {
+            "zh-TW": "模型 ID",
+            "zh-CN": "模型 ID",
+            "ja": "モデル ID",
+            "en": "Model id"
+          },
+          "descriptions": {
+            "zh-TW": "live2d.show 時取的名字。",
+            "zh-CN": "live2d.show 时取的名字。",
+            "ja": "live2d.show で付けた名前。",
+            "en": "The name you gave the model in live2d.show."
+          },
           "required": true
         },
         {
           "name": "group",
           "type": "string",
-          "displayName": "group",
-          "description": "Motion group name, for example TapBody.",
+          "displayName": "Motion group",
+          "description": "A motion group of the model3.json, such as TapBody.",
+          "labels": {
+            "zh-TW": "動作群組",
+            "zh-CN": "动作组",
+            "ja": "モーショングループ",
+            "en": "Motion group"
+          },
+          "descriptions": {
+            "zh-TW": "model3.json 裡的動作群組，例如 TapBody。",
+            "zh-CN": "model3.json 里的动作组，例如 TapBody。",
+            "ja": "model3.json のモーショングループ（例：TapBody）。",
+            "en": "A motion group of the model3.json, such as TapBody."
+          },
           "required": true,
           "optionsFrom": {
             "provider": "owenliu0924/live2d-cubism:motions"
@@ -294,27 +670,82 @@
         {
           "name": "index",
           "type": "integer",
-          "displayName": "index",
-          "description": "Which motion of the group.",
+          "displayName": "Index",
+          "description": "Which motion of the group, from 0; -1 picks one at random.",
+          "labels": {
+            "zh-TW": "第幾個",
+            "zh-CN": "第几个",
+            "ja": "番号",
+            "en": "Index"
+          },
+          "descriptions": {
+            "zh-TW": "群組裡的第幾個動作（從 0 開始）；-1 = 隨機挑一個。",
+            "zh-CN": "组里的第几个动作（从 0 开始）；-1 = 随机挑一个。",
+            "ja": "グループ内の何番目のモーションか（0 から）。-1 = ランダム。",
+            "en": "Which motion of the group, from 0; -1 picks one at random."
+          },
           "default": 0,
           "range": {
-            "minimum": 0,
+            "minimum": -1,
             "maximum": 999
           }
         },
         {
           "name": "loop",
           "type": "boolean",
-          "displayName": "loop",
-          "description": "",
+          "displayName": "Loop",
+          "description": "Loops until the next motion.",
+          "labels": {
+            "zh-TW": "循環",
+            "zh-CN": "循环",
+            "ja": "ループ",
+            "en": "Loop"
+          },
+          "descriptions": {
+            "zh-TW": "一直循環，直到下一個動作。",
+            "zh-CN": "一直循环，直到下一个动作。",
+            "ja": "次のモーションまでループします。",
+            "en": "Loops until the next motion."
+          },
+          "default": false
+        },
+        {
+          "name": "wait",
+          "type": "boolean",
+          "displayName": "Wait",
+          "description": "Holds the Story until the motion ends (Skip does not wait).",
+          "labels": {
+            "zh-TW": "等待結束",
+            "zh-CN": "等待结束",
+            "ja": "終了を待つ",
+            "en": "Wait"
+          },
+          "descriptions": {
+            "zh-TW": "等動作播完才繼續劇情（快進時不等）。",
+            "zh-CN": "等动作播完才继续剧情（快进时不等）。",
+            "ja": "モーションが終わるまでストーリーを待たせます（スキップ中は待ちません）。",
+            "en": "Holds the Story until the motion ends (Skip does not wait)."
+          },
           "default": false
         }
       ]
     },
     {
       "id": "live2d.expression",
-      "displayName": "Set Expression",
+      "displayName": "Set Live2D expression",
       "description": "Applies an expression of the model3.json by name; empty clears it.",
+      "labels": {
+        "zh-TW": "設定 Live2D 表情",
+        "zh-CN": "设置 Live2D 表情",
+        "ja": "Live2D 表情を設定",
+        "en": "Set Live2D expression"
+      },
+      "descriptions": {
+        "zh-TW": "套用 model3.json 裡的一個表情；空白就清除表情。",
+        "zh-CN": "套用 model3.json 里的一个表情；空白就清除表情。",
+        "ja": "model3.json の表情を適用します。空欄で表情を消します。",
+        "en": "Applies an expression of the model3.json by name; empty clears it."
+      },
       "category": "Live2D",
       "await": false,
       "rollback": "reversible",
@@ -322,15 +753,39 @@
         {
           "name": "id",
           "type": "string",
-          "displayName": "id",
-          "description": "",
+          "displayName": "Model id",
+          "description": "The name you gave the model in live2d.show.",
+          "labels": {
+            "zh-TW": "模型 ID",
+            "zh-CN": "模型 ID",
+            "ja": "モデル ID",
+            "en": "Model id"
+          },
+          "descriptions": {
+            "zh-TW": "live2d.show 時取的名字。",
+            "zh-CN": "live2d.show 时取的名字。",
+            "ja": "live2d.show で付けた名前。",
+            "en": "The name you gave the model in live2d.show."
+          },
           "required": true
         },
         {
           "name": "name",
           "type": "string",
-          "displayName": "name",
-          "description": "",
+          "displayName": "Expression",
+          "description": "The expression's name, such as F01; empty for none.",
+          "labels": {
+            "zh-TW": "表情",
+            "zh-CN": "表情",
+            "ja": "表情",
+            "en": "Expression"
+          },
+          "descriptions": {
+            "zh-TW": "表情名稱，例如 F01；空白 = 無表情。",
+            "zh-CN": "表情名称，例如 F01；空白 = 无表情。",
+            "ja": "表情名（例：F01）。空欄 = なし。",
+            "en": "The expression's name, such as F01; empty for none."
+          },
           "default": "",
           "optionsFrom": {
             "provider": "owenliu0924/live2d-cubism:expressions"
@@ -339,9 +794,21 @@
       ]
     },
     {
-      "id": "live2d.param",
-      "displayName": "Hold Parameter",
-      "description": "Holds a parameter at a value (lip sync, looking somewhere), or lets go of it.",
+      "id": "live2d.look",
+      "displayName": "Live2D gaze",
+      "description": "Turns the model's head, body and eyes toward the pointer or a point on the screen, or back to the front.",
+      "labels": {
+        "zh-TW": "Live2D 視線",
+        "zh-CN": "Live2D 视线",
+        "ja": "Live2D 視線",
+        "en": "Live2D gaze"
+      },
+      "descriptions": {
+        "zh-TW": "讓模型的頭、身體和眼睛看向滑鼠游標或畫面上的一點，或回到正面。",
+        "zh-CN": "让模型的头、身体和眼睛看向鼠标光标或画面上的一点，或回到正面。",
+        "ja": "モデルの頭・体・目をマウスカーソルや画面上の一点に向けるか、正面に戻します。",
+        "en": "Turns the model's head, body and eyes toward the pointer or a point on the screen, or back to the front."
+      },
       "category": "Live2D",
       "await": false,
       "rollback": "reversible",
@@ -349,15 +816,374 @@
         {
           "name": "id",
           "type": "string",
-          "displayName": "id",
-          "description": "",
+          "displayName": "Model id",
+          "description": "The name you gave the model in live2d.show.",
+          "labels": {
+            "zh-TW": "模型 ID",
+            "zh-CN": "模型 ID",
+            "ja": "モデル ID",
+            "en": "Model id"
+          },
+          "descriptions": {
+            "zh-TW": "live2d.show 時取的名字。",
+            "zh-CN": "live2d.show 时取的名字。",
+            "ja": "live2d.show で付けた名前。",
+            "en": "The name you gave the model in live2d.show."
+          },
+          "required": true
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "displayName": "Look at",
+          "description": "pointer: follows the mouse or touch; point: looks at x, y below; off: faces front.",
+          "labels": {
+            "zh-TW": "看向",
+            "zh-CN": "看向",
+            "ja": "向く先",
+            "en": "Look at"
+          },
+          "descriptions": {
+            "zh-TW": "pointer：跟著滑鼠或觸控；point：看向下面的 x、y；off：看正面。",
+            "zh-CN": "pointer：跟着鼠标或触控；point：看向下面的 x、y；off：看正面。",
+            "ja": "pointer：マウスやタッチを追う。point：下の x・y を見る。off：正面を向く。",
+            "en": "pointer: follows the mouse or touch; point: looks at x, y below; off: faces front."
+          },
+          "default": "pointer",
+          "enum": [
+            "pointer",
+            "point",
+            "off"
+          ]
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "displayName": "X",
+          "description": "For point: where to look across the screen, as a fraction of its width.",
+          "labels": {
+            "zh-TW": "X 位置",
+            "zh-CN": "X 位置",
+            "ja": "X 位置",
+            "en": "X"
+          },
+          "descriptions": {
+            "zh-TW": "point 時看的水平位置，畫面寬度的比例。",
+            "zh-CN": "point 时看的水平位置，画面宽度的比例。",
+            "ja": "point のときに見る横位置（画面幅に対する割合）。",
+            "en": "For point: where to look across the screen, as a fraction of its width."
+          },
+          "default": 0.5,
+          "range": {
+            "minimum": 0,
+            "maximum": 1,
+            "step": 0.01
+          }
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "displayName": "Y",
+          "description": "For point: where to look down the screen, as a fraction of its height (0 top, 1 bottom).",
+          "labels": {
+            "zh-TW": "Y 位置",
+            "zh-CN": "Y 位置",
+            "ja": "Y 位置",
+            "en": "Y"
+          },
+          "descriptions": {
+            "zh-TW": "point 時看的垂直位置，畫面高度的比例（0 上、1 下）。",
+            "zh-CN": "point 时看的垂直位置，画面高度的比例（0 上、1 下）。",
+            "ja": "point のときに見る縦位置（0 上・1 下）。",
+            "en": "For point: where to look down the screen, as a fraction of its height (0 top, 1 bottom)."
+          },
+          "default": 0.5,
+          "range": {
+            "minimum": 0,
+            "maximum": 1,
+            "step": 0.01
+          }
+        }
+      ]
+    },
+    {
+      "id": "live2d.lipsync",
+      "displayName": "Live2D lip sync",
+      "description": "Sets whose lines move the model's mouth: with the voice's loudness when the line has a voice, else while its text types out.",
+      "labels": {
+        "zh-TW": "Live2D 對嘴",
+        "zh-CN": "Live2D 对嘴",
+        "ja": "Live2D 口パク",
+        "en": "Live2D lip sync"
+      },
+      "descriptions": {
+        "zh-TW": "設定誰的台詞會讓模型的嘴巴動：有語音時跟著音量，沒有語音時跟著文字。",
+        "zh-CN": "设置谁的台词会让模型的嘴巴动：有语音时跟着音量，没有语音时跟着文字。",
+        "ja": "誰の台詞でモデルの口が動くかを設定します。ボイスがあれば音量に、なければ文字の表示に合わせます。",
+        "en": "Sets whose lines move the model's mouth: with the voice's loudness when the line has a voice, else while its text types out."
+      },
+      "category": "Live2D",
+      "await": false,
+      "rollback": "reversible",
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "displayName": "Model id",
+          "description": "The name you gave the model in live2d.show.",
+          "labels": {
+            "zh-TW": "模型 ID",
+            "zh-CN": "模型 ID",
+            "ja": "モデル ID",
+            "en": "Model id"
+          },
+          "descriptions": {
+            "zh-TW": "live2d.show 時取的名字。",
+            "zh-CN": "live2d.show 时取的名字。",
+            "ja": "live2d.show で付けた名前。",
+            "en": "The name you gave the model in live2d.show."
+          },
+          "required": true
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "displayName": "Mode",
+          "description": "auto: the voice when there is one, else the text; voice: the voice only; text: the text only; off: never.",
+          "labels": {
+            "zh-TW": "方式",
+            "zh-CN": "方式",
+            "ja": "方式",
+            "en": "Mode"
+          },
+          "descriptions": {
+            "zh-TW": "auto：有語音就跟語音，否則跟文字；voice：只跟語音；text：只跟文字；off：不動。",
+            "zh-CN": "auto：有语音就跟语音，否则跟文字；voice：只跟语音；text：只跟文字；off：不动。",
+            "ja": "auto：ボイスがあればボイス、なければ文字。voice：ボイスのみ。text：文字のみ。off：動かさない。",
+            "en": "auto: the voice when there is one, else the text; voice: the voice only; text: the text only; off: never."
+          },
+          "default": "auto",
+          "enum": [
+            "auto",
+            "voice",
+            "text",
+            "off"
+          ]
+        },
+        {
+          "name": "speaker",
+          "type": "string",
+          "displayName": "Speaker",
+          "description": "Whose lines move the mouth: names as the name box shows them, or character ids, separated by commas; empty is the model's id.",
+          "labels": {
+            "zh-TW": "說話者",
+            "zh-CN": "说话者",
+            "ja": "話者",
+            "en": "Speaker"
+          },
+          "descriptions": {
+            "zh-TW": "哪些說話者的台詞會讓嘴巴動（名字框顯示的名字或角色 ID，用逗號分隔）；空白 = 模型 ID。",
+            "zh-CN": "哪些说话者的台词会让嘴巴动（名字框显示的名字或角色 ID，用逗号分隔）；空白 = 模型 ID。",
+            "ja": "どの話者の台詞で口が動くか（名前欄の名前かキャラクター ID、カンマ区切り）。空欄 = モデル ID。",
+            "en": "Whose lines move the mouth: names as the name box shows them, or character ids, separated by commas; empty is the model's id."
+          },
+          "default": ""
+        },
+        {
+          "name": "gain",
+          "type": "number",
+          "displayName": "Gain",
+          "description": "How wide the mouth opens for the same loudness (1 is the default).",
+          "labels": {
+            "zh-TW": "張嘴幅度",
+            "zh-CN": "张嘴幅度",
+            "ja": "口の開き",
+            "en": "Gain"
+          },
+          "descriptions": {
+            "zh-TW": "同樣音量時嘴巴張多大（1 = 預設）。",
+            "zh-CN": "同样音量时嘴巴张多大（1 = 默认）。",
+            "ja": "同じ音量でどれだけ口を開くか（1 = 既定）。",
+            "en": "How wide the mouth opens for the same loudness (1 is the default)."
+          },
+          "default": 1,
+          "range": {
+            "minimum": 0,
+            "maximum": 5,
+            "step": 0.05
+          }
+        }
+      ]
+    },
+    {
+      "id": "live2d.tint",
+      "displayName": "Live2D brightness and opacity",
+      "description": "Dims a model (one who is not speaking, say) or makes it see-through, optionally over a few seconds.",
+      "labels": {
+        "zh-TW": "Live2D 明暗與透明度",
+        "zh-CN": "Live2D 明暗与透明度",
+        "ja": "Live2D 明るさと不透明度",
+        "en": "Live2D brightness and opacity"
+      },
+      "descriptions": {
+        "zh-TW": "把模型調暗（例如沒說話的角色）或調透明，可以花幾秒慢慢變。",
+        "zh-CN": "把模型调暗（例如没说话的角色）或调透明，可以花几秒慢慢变。",
+        "ja": "モデルを暗く（話していないキャラなど）、または半透明にします。秒数をかけて変えられます。",
+        "en": "Dims a model (one who is not speaking, say) or makes it see-through, optionally over a few seconds."
+      },
+      "category": "Live2D",
+      "await": false,
+      "rollback": "reversible",
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "displayName": "Model id",
+          "description": "The name you gave the model in live2d.show.",
+          "labels": {
+            "zh-TW": "模型 ID",
+            "zh-CN": "模型 ID",
+            "ja": "モデル ID",
+            "en": "Model id"
+          },
+          "descriptions": {
+            "zh-TW": "live2d.show 時取的名字。",
+            "zh-CN": "live2d.show 时取的名字。",
+            "ja": "live2d.show で付けた名前。",
+            "en": "The name you gave the model in live2d.show."
+          },
+          "required": true
+        },
+        {
+          "name": "brightness",
+          "type": "number",
+          "displayName": "Brightness",
+          "description": "1 is as drawn, 0 is black.",
+          "labels": {
+            "zh-TW": "亮度",
+            "zh-CN": "亮度",
+            "ja": "明るさ",
+            "en": "Brightness"
+          },
+          "descriptions": {
+            "zh-TW": "1 = 原本的顏色，0 = 全黑。",
+            "zh-CN": "1 = 原本的颜色，0 = 全黑。",
+            "ja": "1 = 元の色、0 = 真っ黒。",
+            "en": "1 is as drawn, 0 is black."
+          },
+          "default": 1,
+          "range": {
+            "minimum": 0,
+            "maximum": 1,
+            "step": 0.05
+          }
+        },
+        {
+          "name": "opacity",
+          "type": "number",
+          "displayName": "Opacity",
+          "description": "1 is opaque, 0 is invisible (the model stays).",
+          "labels": {
+            "zh-TW": "不透明度",
+            "zh-CN": "不透明度",
+            "ja": "不透明度",
+            "en": "Opacity"
+          },
+          "descriptions": {
+            "zh-TW": "1 = 不透明，0 = 看不見（模型仍在）。",
+            "zh-CN": "1 = 不透明，0 = 看不见（模型仍在）。",
+            "ja": "1 = 不透明、0 = 見えない（モデルは残ります）。",
+            "en": "1 is opaque, 0 is invisible (the model stays)."
+          },
+          "default": 1,
+          "range": {
+            "minimum": 0,
+            "maximum": 1,
+            "step": 0.05
+          }
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "displayName": "Duration",
+          "description": "Seconds the change takes.",
+          "labels": {
+            "zh-TW": "秒數",
+            "zh-CN": "秒数",
+            "ja": "秒数",
+            "en": "Duration"
+          },
+          "descriptions": {
+            "zh-TW": "變化花的秒數。",
+            "zh-CN": "变化花的秒数。",
+            "ja": "変化にかける秒数。",
+            "en": "Seconds the change takes."
+          },
+          "default": 0.3,
+          "range": {
+            "minimum": 0,
+            "maximum": 10,
+            "step": 0.05
+          }
+        }
+      ]
+    },
+    {
+      "id": "live2d.param",
+      "displayName": "Hold Live2D parameter",
+      "description": "Holds one of the model's parameters at a value, or lets go of it.",
+      "labels": {
+        "zh-TW": "固定 Live2D 參數",
+        "zh-CN": "固定 Live2D 参数",
+        "ja": "Live2D パラメータを固定",
+        "en": "Hold Live2D parameter"
+      },
+      "descriptions": {
+        "zh-TW": "把模型的一個參數固定在某個值，或放開它。",
+        "zh-CN": "把模型的一个参数固定在某个值，或放开它。",
+        "ja": "モデルのパラメータを値に固定、または解除します。",
+        "en": "Holds one of the model's parameters at a value, or lets go of it."
+      },
+      "category": "Live2D",
+      "await": false,
+      "rollback": "reversible",
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "displayName": "Model id",
+          "description": "The name you gave the model in live2d.show.",
+          "labels": {
+            "zh-TW": "模型 ID",
+            "zh-CN": "模型 ID",
+            "ja": "モデル ID",
+            "en": "Model id"
+          },
+          "descriptions": {
+            "zh-TW": "live2d.show 時取的名字。",
+            "zh-CN": "live2d.show 时取的名字。",
+            "ja": "live2d.show で付けた名前。",
+            "en": "The name you gave the model in live2d.show."
+          },
           "required": true
         },
         {
           "name": "param",
           "type": "string",
-          "displayName": "param",
-          "description": "Parameter id, for example ParamMouthOpenY.",
+          "displayName": "Parameter",
+          "description": "A parameter id, such as ParamAngleX.",
+          "labels": {
+            "zh-TW": "參數",
+            "zh-CN": "参数",
+            "ja": "パラメータ",
+            "en": "Parameter"
+          },
+          "descriptions": {
+            "zh-TW": "參數 ID，例如 ParamAngleX。",
+            "zh-CN": "参数 ID，例如 ParamAngleX。",
+            "ja": "パラメータ ID（例：ParamAngleX）。",
+            "en": "A parameter id, such as ParamAngleX."
+          },
           "required": true,
           "optionsFrom": {
             "provider": "owenliu0924/live2d-cubism:parameters"
@@ -366,16 +1192,81 @@
         {
           "name": "value",
           "type": "number",
-          "displayName": "value",
-          "description": "",
+          "displayName": "Value",
+          "description": "The value to hold it at (kept inside the parameter's range).",
+          "labels": {
+            "zh-TW": "值",
+            "zh-CN": "值",
+            "ja": "値",
+            "en": "Value"
+          },
+          "descriptions": {
+            "zh-TW": "要固定的值（超出範圍會被限制在範圍內）。",
+            "zh-CN": "要固定的值（超出范围会被限制在范围内）。",
+            "ja": "固定する値（範囲外は範囲内に収めます）。",
+            "en": "The value to hold it at (kept inside the parameter's range)."
+          },
           "default": 0
         },
         {
           "name": "release",
           "type": "boolean",
-          "displayName": "release",
-          "description": "Stop holding the parameter.",
+          "displayName": "Release",
+          "description": "Stops holding the parameter.",
+          "labels": {
+            "zh-TW": "放開",
+            "zh-CN": "放开",
+            "ja": "解除",
+            "en": "Release"
+          },
+          "descriptions": {
+            "zh-TW": "不再固定這個參數。",
+            "zh-CN": "不再固定这个参数。",
+            "ja": "このパラメータの固定をやめます。",
+            "en": "Stops holding the parameter."
+          },
           "default": false
+        }
+      ]
+    },
+    {
+      "id": "live2d.core",
+      "displayName": "Set Cubism Core",
+      "description": "Rarely needed: packing and running put the Cubism Core from NativeUserFiles/ beside the plugin. Give a path only to use another one.",
+      "labels": {
+        "zh-TW": "指定 Cubism Core",
+        "zh-CN": "指定 Cubism Core",
+        "ja": "Cubism Core を指定",
+        "en": "Set Cubism Core"
+      },
+      "descriptions": {
+        "zh-TW": "通常不需要：打包和試玩會把 NativeUserFiles/ 裡的 Cubism Core 放到外掛旁邊。只在要用別的位置時填路徑。",
+        "zh-CN": "通常不需要：打包和试玩会把 NativeUserFiles/ 里的 Cubism Core 放到插件旁边。只在要用别的位置时填路径。",
+        "ja": "通常は不要です。パックと試遊で NativeUserFiles/ の Cubism Core がプラグインの隣に置かれます。別の場所を使うときだけパスを書きます。",
+        "en": "Rarely needed: packing and running put the Cubism Core from NativeUserFiles/ beside the plugin. Give a path only to use another one."
+      },
+      "category": "Live2D",
+      "await": false,
+      "rollback": "reversible",
+      "parameters": [
+        {
+          "name": "path",
+          "type": "string",
+          "displayName": "Path",
+          "description": "Absolute path of the Cubism Core library; empty uses the one beside the plugin.",
+          "labels": {
+            "zh-TW": "路徑",
+            "zh-CN": "路径",
+            "ja": "パス",
+            "en": "Path"
+          },
+          "descriptions": {
+            "zh-TW": "Cubism Core 函式庫的絕對路徑；空白 = 外掛旁邊的那個。",
+            "zh-CN": "Cubism Core 库的绝对路径；空白 = 插件旁边的那个。",
+            "ja": "Cubism Core ライブラリの絶対パス。空欄 = プラグインの隣のもの。",
+            "en": "Absolute path of the Cubism Core library; empty uses the one beside the plugin."
+          },
+          "default": ""
         }
       ]
     }

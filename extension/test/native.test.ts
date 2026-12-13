@@ -8,7 +8,7 @@ import {tmpdir} from "node:os";
 import {basename, join} from "node:path";
 import {test, type TestContext} from "node:test";
 
-import {Live2DScene, type ModelSpec, type SceneHost, type SceneState} from "../src/scene.ts";
+import {Live2DScene, SPEC_DEFAULTS, type ModelSpec, type SceneHost, type SceneState} from "../src/scene.ts";
 import {VERTEX_FLOATS} from "../src/protocol.ts";
 import {FakeRaw, HarnessNative, nativeBuild, screenPosition} from "./support.ts";
 
@@ -53,7 +53,7 @@ function sequence(): () => number {
 function spec(overrides: Partial<ModelSpec> = {}): ModelSpec {
   return {
     model: "Assets/Mock/mock.model3.json", x: 0.5, y: 1, height: 1, z: 0, idle: "", breath: false, blink: false,
-    motion: null, expression: "", params: {}, ...overrides,
+    motion: null, expression: "", params: {}, ...SPEC_DEFAULTS, ...overrides,
   };
 }
 
@@ -236,12 +236,14 @@ test("an out-of-range parameter is clamped by the plugin, not rejected", {skip},
 
 test("with no path, Core is found beside the plugin (plugin_directory)", {skip}, (context) => {
   const folder = mkdtempSync(join(tmpdir(), "px-live2d-beside-"));
-  context.after(() => rmSync(folder, {recursive: true, force: true}));
   const plugin = join(folder, basename(nativeBuild!.plugin));
   copyFileSync(nativeBuild!.plugin, plugin);
-  const coreName = process.platform === "darwin" ? "libLive2DCubismCore.dylib" : "libLive2DCubismCore.so";
+  const coreName = process.platform === "win32" ? "Live2DCubismCore.dll"
+    : process.platform === "darwin" ? "libLive2DCubismCore.dylib" : "libLive2DCubismCore.so";
   copyFileSync(nativeBuild!.core, join(folder, coreName));
   const {raw, log, run, state} = setup(context, resources(), binaries(), plugin);
+  // After setup's own cleanup has stopped the harness, which holds the library open on Windows.
+  context.after(() => rmSync(folder, {recursive: true, force: true}));
   run(3, state({haru: spec()}, ""));
   assert.deepEqual(log.filter((line) => line.startsWith("error")), []);
   assert.equal(raw.drawn().length, 4);
@@ -250,10 +252,10 @@ test("with no path, Core is found beside the plugin (plugin_directory)", {skip},
 
 test("with no path and no Core beside the plugin, the error says where Core goes", {skip}, (context) => {
   const folder = mkdtempSync(join(tmpdir(), "px-live2d-alone-"));
-  context.after(() => rmSync(folder, {recursive: true, force: true}));
   const plugin = join(folder, basename(nativeBuild!.plugin));
   copyFileSync(nativeBuild!.plugin, plugin);
   const {raw, log, run, state} = setup(context, resources(), binaries(), plugin);
+  context.after(() => rmSync(folder, {recursive: true, force: true}));
   run(3, state({haru: spec()}, ""));
   const errors = log.filter((line) => line.startsWith("error"));
   assert.equal(errors.length, 1, errors.join("\n"));

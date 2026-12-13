@@ -1,6 +1,6 @@
 /*
  * PrismatiX native extension (layer 2) that exposes Cubism Core as four
- * services. The script owns everything that decides how a model looks (motions,
+ * services, and a fifth that measures voice files for lip sync. The script owns everything that decides how a model looks (motions,
  * expressions, draw batching, the meshes); this library only runs Core, which
  * a script cannot.
  *
@@ -9,6 +9,8 @@
  *   live2d.model.create   request: the .moc3 bytes
  *   live2d.model.update   request: u32 handle + the update request
  *   live2d.model.release  request: u32 handle
+ *   live2d.audio.envelope request: u32 levels per second + a voice file's bytes
+ *                         (WAV or Ogg Vorbis), for lip sync; see audio_envelope.h
  *
  * A failure is reported with host->respond_error (ABI 1.1), which reaches the
  * script as the message of the call's PXJS7902 error. See cubism_bridge.h for
@@ -17,6 +19,7 @@
 #define PX_PLUGIN_BUILD 1
 #include "Engine/Native/PxPluginAbi.h"
 
+#include "audio_envelope.h"
 #include "cubism_bridge.h"
 
 #include <stdio.h>
@@ -150,6 +153,26 @@ static PxStatus ModelRelease(void* user, const uint8_t* request, size_t size, Px
     return PX_OK; /* no respond: an empty response */
 }
 
+static PxStatus AudioEnvelope(void* user, const uint8_t* request, size_t size, PxResponse* response) {
+    (void)user;
+    char error[256] = {0};
+    uint32_t rate = 0;
+    if (size < sizeof rate) return Refuse(response, "envelope request is too short");
+    memcpy(&rate, request, sizeof rate);
+    AeEnvelope envelope;
+    if (!ae_envelope(request + sizeof rate, size - sizeof rate, rate, &envelope, error, sizeof error))
+        return Refuse(response, error);
+    CbBuffer body = {0};
+    const int ok = cb_buffer_append_u32(&body, envelope.count) &&
+                   cb_buffer_append(&body, envelope.levels, (size_t)envelope.count * sizeof(float));
+    ae_envelope_free(&envelope);
+    if (!ok) {
+        cb_buffer_free(&body);
+        return Refuse(response, "out of memory");
+    }
+    return Respond(response, &body);
+}
+
 PX_PLUGIN_EXPORT uint32_t px_plugin_abi_version(void) { return PX_PLUGIN_ABI_VERSION; }
 
 PX_PLUGIN_EXPORT PxStatus px_plugin_init(const PxHostApi* host) {
@@ -161,7 +184,8 @@ PX_PLUGIN_EXPORT PxStatus px_plugin_init(const PxHostApi* host) {
     if (host->register_service(host->host, "live2d.core.load", &CoreLoad, NULL) != PX_OK ||
         host->register_service(host->host, "live2d.model.create", &ModelCreate, NULL) != PX_OK ||
         host->register_service(host->host, "live2d.model.update", &ModelUpdate, NULL) != PX_OK ||
-        host->register_service(host->host, "live2d.model.release", &ModelRelease, NULL) != PX_OK)
+        host->register_service(host->host, "live2d.model.release", &ModelRelease, NULL) != PX_OK ||
+        host->register_service(host->host, "live2d.audio.envelope", &AudioEnvelope, NULL) != PX_OK)
         return PX_ERROR_FAILED;
     return PX_OK;
 }

@@ -1,7 +1,9 @@
 name: CI
 
-# Every push and pull request: tests, a type-check against the engine's SDK, a
-# native build for each platform, and a signed .pxext package.
+# Every push and pull request: the tests on Windows, Linux and macOS (the real
+# plugin against the mock Core), a type-check against the engine's SDK, the
+# sample packed, installed and validated, a native build for each platform,
+# and a signed .pxext package.
 # A tag like v0.1.0 also creates the GitHub release (as a draft, see RELEASE_DRAFT).
 # The release needs the repository secret PRISMATIX_SIGNING_KEY: the PEM written by
 # `prismatix extension keygen`. See the README, "Releasing a .pxext".
@@ -21,10 +23,10 @@ permissions:
   contents: read
 
 env:
-  # The engine the extension is built and tested against. @prismatix/cli is not
-  # on npm yet, so CI builds it from this commit; bump it deliberately.
+  # The engine the extension is built and tested against. @prisx/prismatix-cli is
+  # not on npm yet, so CI builds it from this commit; bump it deliberately.
   ENGINE_REPOSITORY: PrisX/PrismatiXEngine
-  ENGINE_REF: 162eb7f2cc0c898d240b604f38ca796ad50f092b
+  ENGINE_REF: 350304356704350f1454260eddfba5f6a1e0df6e
   # A draft release is reviewed and published by hand.
   RELEASE_DRAFT: "true"
 
@@ -35,14 +37,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, macos-latest]
+        os: [ubuntu-22.04, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Build the bridge, the plugin and the mock Core, run the tests
-        run: tools/test.sh
+        run: node tools/test.mjs
 
   engine-checks:
     name: type-check and validate against the engine
@@ -66,10 +68,12 @@ jobs:
           engine/node_modules/.bin/tsc -p extension/tsconfig.check.json
           engine/node_modules/.bin/tsc -p extension/tsconfig.studio.json
       - name: The committed Studio bundle and handler types are up to date
+        run: node tools/build-studio.mjs --engine engine --check
+      - name: Pack, install and validate the sample with the mock Core
         run: |
-          tools/build-studio.sh engine
-          git diff --exit-code -- extension/dist extension/prismatix-extension.d.ts ||
-            { echo "::error::run tools/build-studio.sh and commit extension/dist/studio.js and extension/prismatix-extension.d.ts"; exit 1; }
+          cmake -S native -B build -DPX_LIVE2D_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+          node tools/sample.mjs --engine engine --build build --output sample-out
 
   native:
     name: native (${{ matrix.platform }})
@@ -188,8 +192,15 @@ jobs:
             echo "::notice::no PRISMATIX_SIGNING_KEY secret, so this package is signed with a throwaway key"
           fi
           echo "path=$key" >> "$GITHUB_OUTPUT"
-      - name: Validate, pack, and install into a second project
-        run: tools/package.sh engine "${{ steps.key.outputs.path }}" release
+      - name: The mock Core, for validating the sample
+        run: |
+          cmake -S native -B mock -DPX_LIVE2D_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build mock --target mock_cubism_core
+      - name: Pack, install into a second project, verify and validate
+        run: |
+          node tools/sample.mjs --engine engine --build mock --signing-key "${{ steps.key.outputs.path }}" \
+            --platforms win32-x64,linux-x64,darwin-x64,darwin-arm64,android-arm64 --output release
+          rm -f release/journeys.json
       - name: Checksums
         run: cd release && sha256sum *.pxext | tee SHA256SUMS.txt
       - name: Remove the key
@@ -232,9 +243,11 @@ jobs:
 
           **This package contains native code** that runs inside the game process, and **does not contain Live2D's Cubism Core**: download the Cubism SDK for Native from Live2D (read its license) and put the Core library for each platform in your project's \`NativeUserFiles/live2d-cubism/<platform>/\`; \`prismatix pack\` and \`run\` copy it beside the plugin. \`prismatix extension inspect\` lists the file names.
 
-          It also has a Studio side (read-only project access): an inspector for \`.model3.json\` files and dropdowns of motions, expressions and parameters. Studio asks before it loads it.
+          It also has a Studio side (read-only project access): "Add Live2D model", an inspector for \`.model3.json\` files with a preview of each motion and expression, and dropdowns of motions, expressions and parameters. Studio asks before it loads it.
 
-          Native packs are built for Windows, Linux, macOS (Intel and Apple Silicon) and Android (arm64). CI runs the Linux and Apple Silicon builds against a mock Core; the Windows, Intel macOS and Android builds are compiled but not run there. Before release, Live2D's sample models ran with the real Core (SDK 5-r.5) in the Windows and Android Players; macOS has not been tried. See the README.
+          Live2D's Cubism Core is proprietary software of Live2D Inc.: read the README's licence section, and Live2D's current terms, before you release a game with it.
+
+          Native packs are built for Windows, Linux, macOS (Intel and Apple Silicon) and Android (arm64). CI runs the Windows, Linux and Apple Silicon builds against a mock Core; the Intel macOS and Android builds are compiled but not run there. See the README for what was tried with the real Core.
 
           SHA-256 of every file is in \`SHA256SUMS.txt\`.
           NOTES

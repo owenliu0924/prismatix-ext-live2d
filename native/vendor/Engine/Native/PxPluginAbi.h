@@ -14,7 +14,7 @@
  * `native.services`.
  *
  * Scripts reach a service by name with bytes in and bytes out
- * (`@prismatix/runtime/native`); they never see a function pointer, so the
+ * (`@prisx/prismatix-runtime/native`); they never see a function pointer, so the
  * same service can be provided differently elsewhere (the Web Player loads
  * no libraries). Every call into the library happens on the game thread;
  * only post_message may be called from any thread.
@@ -86,7 +86,8 @@ typedef struct PxHostApi {
     /* UTF-8, valid while the library is loaded. */
     const char* engine_version;
     const char* extension_id;
-    /* "win32-x64", "linux-x64", "darwin-x64" or "darwin-arm64". */
+    /* "win32-x64", "win32-arm64", "linux-x64", "linux-arm64", "darwin-x64",
+       "darwin-arm64" or "android-arm64". */
     const char* platform;
 
     /* During px_plugin_init only: registers a declared service. */

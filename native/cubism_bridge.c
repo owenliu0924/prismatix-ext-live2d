@@ -212,6 +212,8 @@ struct CbModel {
     int part_count;
     int drawable_count;
     int first_update;
+    /* Multiplied into every vertex's color (r, g, b, a); 1, 1, 1, 1 leaves it as Core says. */
+    float color[4];
     /* Arrays Core owns; they stay valid for the model's lifetime. */
     float* parameter_values;
     const float* parameter_minimum;
@@ -371,6 +373,7 @@ CbModel* cb_model_create(const uint8_t* moc, size_t size, char* error, size_t er
         }
     }
     model->first_update = 1;
+    model->color[0] = model->color[1] = model->color[2] = model->color[3] = 1.0f;
     return model;
 }
 
@@ -464,13 +467,27 @@ int cb_model_update(CbModel* model, const uint8_t* request, size_t size, CbBuffe
             memcpy(&value, request + cursor + (size_t)i * sizeof value, sizeof value);
             model->part_opacities[i] = Clamp(value, 0.0f, 1.0f);
         }
+        cursor += (size_t)part_count * sizeof(float);
+    }
+    /* Optional: a color every vertex is multiplied by (fades, dimming). A new
+     * color rewrites every drawable's vertices. */
+    int color_changed = 0;
+    if (size - cursor >= 4 * sizeof(float)) {
+        for (int c = 0; c < 4; ++c) {
+            float value;
+            memcpy(&value, request + cursor + (size_t)c * sizeof value, sizeof value);
+            value = Clamp(value, 0.0f, 1.0f);
+            if (value != model->color[c]) color_changed = 1;
+            model->color[c] = value;
+        }
+        cursor += 4 * sizeof(float);
     }
 
     api->csmUpdateModel(model->model);
 
     const uint32_t count = (uint32_t)model->drawable_count;
     /* Everything is new on the first update and when the script says the transform changed. */
-    const uint8_t force = (model->first_update || (flags_in & CB_UPDATE_FORCE_ALL))
+    const uint8_t force = (model->first_update || color_changed || (flags_in & CB_UPDATE_FORCE_ALL))
                               ? (PX_CSM_VISIBILITY_DID_CHANGE | PX_CSM_OPACITY_DID_CHANGE | PX_CSM_DRAW_ORDER_DID_CHANGE |
                                  PX_CSM_RENDER_ORDER_DID_CHANGE | PX_CSM_VERTEX_POSITIONS_DID_CHANGE)
                               : 0;
@@ -488,7 +505,7 @@ int cb_model_update(CbModel* model, const uint8_t* request, size_t size, CbBuffe
         ok = Reserve(out, (size_t)vertices * CB_VERTEX_FLOATS * sizeof(float));
         if (!ok) break;
         float* vertex = (float*)(out->data + out->size);
-        const float alpha = model->opacities[i];
+        const float alpha = model->opacities[i] * model->color[3];
         for (int v = 0; v < vertices; ++v, vertex += CB_VERTEX_FLOATS) {
             const csmVector2 position = model->positions[i][v];
             const csmVector2 uv = model->uvs[i][v];
@@ -496,7 +513,9 @@ int cb_model_update(CbModel* model, const uint8_t* request, size_t size, CbBuffe
             vertex[1] = transform[1] * position.Y + transform[3];
             vertex[2] = uv.X;
             vertex[3] = 1.0f - uv.Y; /* Cubism's UV origin is bottom-left, the Player's top-left */
-            vertex[4] = vertex[5] = vertex[6] = 1.0f;
+            vertex[4] = model->color[0];
+            vertex[5] = model->color[1];
+            vertex[6] = model->color[2];
             vertex[7] = alpha;
         }
         out->size += (size_t)vertices * CB_VERTEX_FLOATS * sizeof(float);

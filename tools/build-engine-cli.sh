@@ -6,6 +6,6 @@ set -euo pipefail
 engine="$(cd "$1" && pwd)"
 cd "$engine"
 pnpm install --frozen-lockfile --ignore-scripts
-pnpm --filter @prismatix/authoring-sdk run build
+pnpm --filter @prisx/prismatix-authoring-sdk run build
 pnpm run runtime:build
 pnpm run cli:build

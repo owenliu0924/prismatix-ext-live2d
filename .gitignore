@@ -2,3 +2,5 @@
 extension/native/
 # A symlink to a PrismatiXEngine checkout, for type-checking (see README).
 extension/.engine
+# tools/sample.mjs writes packages, journey results and frames here by default.
+out/

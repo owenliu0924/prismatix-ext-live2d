@@ -66,6 +66,23 @@ export class ParameterBank {
     if (current !== undefined) this.set(id, current + (target - current) * weight);
   }
 
+  /** A part's opacity, or undefined for a part the model does not have. */
+  part(id: string): number | undefined {
+    const at = this.partIndex.get(id);
+    return at === undefined ? undefined : this.partValues[at];
+  }
+
+  setPart(id: string, value: number): void {
+    const at = this.partIndex.get(id);
+    if (at !== undefined) this.partValues[at] = Math.min(1, Math.max(0, value));
+  }
+
+  /** Adds to a parameter (clamped); unknown ids are ignored. */
+  add(id: string, delta: number): void {
+    const current = this.get(id);
+    if (current !== undefined) this.set(id, current + delta);
+  }
+
   blendPart(id: string, target: number, weight: number): void {
     const at = this.partIndex.get(id);
     if (at !== undefined) this.partValues[at] = this.partValues[at]! + (target - this.partValues[at]!) * weight;

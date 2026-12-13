@@ -89,7 +89,7 @@ static PxStatus RespondError(PxResponse* response, const char* message) {
     return PX_OK;
 }
 
-static PxStatus PostMessage(void* host, const char* service, const uint8_t* data, size_t size) {
+static PxStatus HostPostMessage(void* host, const char* service, const uint8_t* data, size_t size) {
     (void)host; (void)service; (void)data; (void)size;
     return PX_OK;
 }
@@ -151,7 +151,15 @@ int main(int argc, char** argv) {
     host.extension_id = "live2d-cubism";
     host.platform = "harness";
     char directory[4096] = {0};
-#if !defined(_WIN32)
+#if defined(_WIN32)
+    if (GetFullPathNameA(argv[1], (DWORD)sizeof directory, directory, NULL) > 0) {
+        char* slash = strrchr(directory, '\\');
+        char* forward = strrchr(directory, '/');
+        if (forward && (!slash || forward > slash)) slash = forward;
+        if (slash) *slash = 0;
+        else directory[0] = 0;
+    }
+#else
     char resolved[4096];
     if (realpath(argv[1], resolved)) {
         snprintf(directory, sizeof directory, "%s", resolved);
@@ -163,7 +171,7 @@ int main(int argc, char** argv) {
     host.respond_error = &RespondError;
     host.register_service = &RegisterService;
     host.respond = &Respond;
-    host.post_message = &PostMessage;
+    host.post_message = &HostPostMessage;
     host.log = &Log;
     if (init(&host) != PX_OK) {
         fprintf(stderr, "px_plugin_init failed\n");

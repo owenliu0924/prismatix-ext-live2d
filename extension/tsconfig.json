@@ -9,7 +9,7 @@
     "erasableSyntaxOnly": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["@prismatix/runtime/sandbox"]
+    "types": ["@prisx/prismatix-runtime/sandbox"]
   },
   "include": ["main.ts", "src/**/*.ts", "prismatix-extension.d.ts"]
 }

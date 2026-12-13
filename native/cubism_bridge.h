@@ -12,6 +12,8 @@
  *   update request      u32 flags (CB_UPDATE_FORCE_ALL) | f32 ax, ay, tx, ty
  *                       | u32 parameterCount | f32 value[parameterCount]
  *                       | u32 partCount (0: leave parts alone) | f32 opacity[partCount]
+ *                       | optional f32 r, g, b, a: multiplied into every vertex color
+ *                         (default 1, 1, 1, 1); a change rewrites every drawable
  *     (ax, ay, tx, ty) maps model units to screen pixels:
  *     x' = ax * x + tx, y' = ay * y + ty.
  *   update response     u32 drawableCount | u8 dynamicFlags[n] padded to 4
@@ -20,8 +22,9 @@
  *                         dynamicFlags has PX_CSM_VERTEX_POSITIONS_DID_CHANGE
  *                         or PX_CSM_OPACITY_DID_CHANGE, in drawable order
  *     A vertex is x, y, u, v, r, g, b, a: the layout of the Player's raw meshes,
- *     already transformed, with the texture's v flipped and the drawable's
- *     opacity in a, so the script copies it without touching a float.
+ *     already transformed, with the texture's v flipped, the request's color
+ *     in r, g, b and the drawable's opacity times its alpha in a, so the
+ *     script copies it without touching a float.
  */
 #ifndef PX_CUBISM_BRIDGE_H
 #define PX_CUBISM_BRIDGE_H

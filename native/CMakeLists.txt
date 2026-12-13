@@ -52,7 +52,16 @@ endif()
 # $<1:...> keeps multi-config generators (Visual Studio) from adding a Release/ folder.
 set(PX_OUTPUT "$<1:${CMAKE_CURRENT_SOURCE_DIR}/../extension/native/${PX_PLATFORM}>")
 
-add_library(px_live2d SHARED px_live2d_plugin.c cubism_bridge.c)
+# stb_vorbis (vendored) decodes Ogg Vorbis voices for lip sync; third-party code, built quietly.
+add_library(px_stb_vorbis OBJECT vendor/stb_vorbis/stb_vorbis.c)
+set_target_properties(px_stb_vorbis PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_options(px_stb_vorbis PRIVATE /W0)
+else()
+    target_compile_options(px_stb_vorbis PRIVATE -w)
+endif()
+
+add_library(px_live2d SHARED px_live2d_plugin.c cubism_bridge.c audio_envelope.c $<TARGET_OBJECTS:px_stb_vorbis>)
 target_include_directories(px_live2d PRIVATE "${PX_ENGINE_INCLUDE}")
 target_link_libraries(px_live2d PRIVATE ${CMAKE_DL_LIBS})
 if(NOT WIN32)

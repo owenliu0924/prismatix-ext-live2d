@@ -26,7 +26,7 @@ import {
   type UpdateFrame,
 } from "./protocol.ts";
 
-// The slice of @prismatix/runtime/raw this file uses, so the renderer runs
+// The slice of @prisx/prismatix-runtime/raw this file uses, so the renderer runs
 // against a fake in tests and the real thing (structurally the same) in the Player.
 export type RenderPhaseLike = "before-stage" | "after-stage" | "before-ui" | "after-ui";
 export type BlendLike = "normal" | "additive" | "multiply";
@@ -132,6 +132,7 @@ export class ModelRenderer {
   /** Slot of the run each shown drawable is in. */
   private ownerRun = new Map<number, number>();
   private transform: AffineLike = IDENTITY;
+  private order: number;
   private structureDirty = true;
   private warnedMasks = false;
   /** Upload calls the last `apply` made: 0 or 1 (diagnostics, tests). */
@@ -143,6 +144,17 @@ export class ModelRenderer {
     this.vertexData = this.drawables.map((drawable) => new Float32Array(drawable.vc * VERTEX_FLOATS));
     this.shown = this.drawables.map(() => false);
     this.renderOrders = new Int32Array(this.drawables.length).fill(-1);
+    this.order = options.order;
+  }
+
+  /** Moves the model's meshes to draw in [order, order + 1000) among other models; uploads nothing. */
+  setOrder(order: number): void {
+    if (order === this.order) return;
+    this.order = order;
+    this.runs.forEach((run, slot) => {
+      run.options = {...run.options, order: order + slot};
+      if (!run.setup && run.members.length > 0) run.mesh.update({order: order + slot});
+    });
   }
 
   /** Where the model's canvas pixels land on screen; changing it uploads nothing. */
@@ -262,7 +274,7 @@ export class ModelRenderer {
         mesh, signature, members: entry.members, offsets, buffer: new Float32Array(vertexTotal * VERTEX_FLOATS), indices,
         setup: true, stale: false,
         options: {
-          visible: true, order: this.options.order + slot,
+          visible: true, order: this.order + slot,
           texture: this.options.textures[first.texture] ?? null, blend: this.blendOf(first.flags),
           mask: maskIds.length === 0 ? null : maskIds, maskInverted: entry.inverted, transform: this.transform,
         },

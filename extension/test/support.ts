@@ -2,11 +2,8 @@
 // sample has to live with (docs/native-extensions.md and ScriptRawGraphics.cpp):
 // vertices before indices, indices inside the vertices, 64 uploads a frame.
 
-import {closeSync, openSync, readSync, writeSync} from "node:fs";
-import {execFileSync, spawn, type ChildProcess} from "node:child_process";
-import {mkdtempSync, rmSync} from "node:fs";
-import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {Worker} from "node:worker_threads";
 
 import type {MeshLike, MeshOptionsLike, RawLike, TextureSourceLike, UploadPartLike} from "../src/renderer.ts";
 
@@ -114,69 +111,71 @@ export function screenPosition(mesh: FakeMesh, v: number): [number, number] {
 }
 
 const here = process.env.LIVE2D_NATIVE_BUILD ?? "";
+const windows = process.platform === "win32";
 
-/** The library and tools `tools/test.sh` builds; tests that need them skip when it did not run. */
+/** The library and tools `tools/test.mjs` builds; tests that need them skip when it did not run. */
 export const nativeBuild = here === "" ? null : {
   directory: here,
   plugin: process.env.LIVE2D_PLUGIN ?? "",
-  core: join(here, process.platform === "darwin" ? "libmock_cubism_core.dylib" : "libmock_cubism_core.so"),
-  harness: join(here, "plugin_harness"),
+  core: join(here, windows ? "libmock_cubism_core.dll" : process.platform === "darwin" ? "libmock_cubism_core.dylib" : "libmock_cubism_core.so"),
+  harness: join(here, windows ? "plugin_harness.exe" : "plugin_harness"),
 };
 
-const SERVICES = "live2d.core.load,live2d.model.create,live2d.model.update,live2d.model.release";
+export const SERVICES = "live2d.core.load,live2d.model.create,live2d.model.update,live2d.model.release,live2d.audio.envelope";
+
+/** The Player's limit on a native response, and so the shared buffer's size. */
+const MAX_RESPONSE = 16 * 1024 * 1024;
 
 /**
  * The real plugin library behind a blocking call, like `native.request` in the
- * Player: a child process (native/test/plugin_harness.c) loads it and two FIFOs
- * carry the frames.
+ * Player: a child process (native/test/plugin_harness.c) loads it, a worker
+ * thread (harness-worker.mjs) talks to it over its pipes, and this thread
+ * waits on shared memory until the answer is there. Works on Windows, Linux
+ * and macOS alike.
  */
 export class HarnessNative {
-  private readonly directory = mkdtempSync(join(tmpdir(), "px-live2d-"));
-  private readonly child: ChildProcess;
-  private readonly requestFd: number;
-  private readonly responseFd: number;
+  private readonly worker: Worker;
+  private readonly words = new Int32Array(new SharedArrayBuffer(12));
+  private readonly data = new SharedArrayBuffer(MAX_RESPONSE);
+  private closed = false;
 
-  constructor(pluginPath: string, harnessPath: string) {
-    const requests = join(this.directory, "requests");
-    const responses = join(this.directory, "responses");
-    execFileSync("mkfifo", [requests, responses]);
-    this.child = spawn(harnessPath, [pluginPath, SERVICES, requests, responses], {stdio: ["ignore", "ignore", "inherit"]});
-    // The harness opens the request FIFO first, then the response FIFO.
-    this.requestFd = openSync(requests, "w");
-    this.responseFd = openSync(responses, "r");
-  }
-
-  private readExactly(size: number): Uint8Array {
-    const bytes = Buffer.alloc(size);
-    for (let done = 0; done < size;) {
-      const count = readSync(this.responseFd, bytes, done, size - done, null);
-      if (count === 0) throw new Error("the plugin harness closed its end");
-      done += count;
-    }
-    return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  constructor(pluginPath: string, harnessPath: string, services = SERVICES) {
+    this.worker = new Worker(new URL("./harness-worker.mjs", import.meta.url), {
+      workerData: {harness: harnessPath, plugin: pluginPath, services, control: this.words.buffer, data: this.data},
+    });
+    this.worker.unref();
   }
 
   request(service: string, payload: Uint8Array): Uint8Array {
+    if (this.closed) throw new Error("the plugin harness is closed");
     const name = Buffer.from(service, "utf8");
     const frame = Buffer.alloc(4 + name.length + 4 + payload.length);
     frame.writeUInt32LE(name.length, 0);
     name.copy(frame, 4);
     frame.writeUInt32LE(payload.length, 4 + name.length);
     Buffer.from(payload.buffer, payload.byteOffset, payload.byteLength).copy(frame, 8 + name.length);
-    for (let done = 0; done < frame.length;) done += writeSync(this.requestFd, frame, done);
-    const header = this.readExactly(8);
-    const status = new DataView(header.buffer, header.byteOffset, 8).getUint32(0, true);
-    const length = new DataView(header.buffer, header.byteOffset, 8).getUint32(4, true);
-    const body = this.readExactly(length);
+    Atomics.store(this.words, 0, 0);
+    this.worker.postMessage({type: "request", frame});
+    if (Atomics.wait(this.words, 0, 0, 30_000) === "timed-out") throw new Error(`the plugin harness did not answer ${service}`);
+    const state = Atomics.load(this.words, 0);
+    if (state !== 1) throw new Error("the plugin harness closed its end");
+    const status = Atomics.load(this.words, 1);
+    const length = Atomics.load(this.words, 2);
+    const body = new Uint8Array(this.data, 0, length).slice();
     // respond_error's message is the body of a failed response, like the Player's PXJS7902.
     if (status !== 0) throw new Error(`PXJS7902: The native service '${service}' failed: ${Buffer.from(body).toString("utf8")}`);
     return body;
   }
 
+  /** Ends the harness and waits for it to exit (so its library file can be deleted on Windows). */
   close(): void {
-    closeSync(this.requestFd);
-    closeSync(this.responseFd);
-    this.child.kill();
-    rmSync(this.directory, {recursive: true, force: true});
+    if (this.closed) return;
+    this.closed = true;
+    if (Atomics.load(this.words, 0) !== 3) {
+      Atomics.store(this.words, 0, 0);
+      this.worker.postMessage({type: "close"});
+      Atomics.wait(this.words, 0, 0, 10_000);
+    }
+    void this.worker.terminate();
   }
 }
